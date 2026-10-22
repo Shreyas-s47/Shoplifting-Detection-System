@@ -1,0 +1,108 @@
+{
+  "budget": 5.0,
+  "n_splits": 20,
+  "rows": [
+    {
+      "config": "2B alone, k=1",
+      "veto_4b_min": null,
+      "k": 1,
+      "thr_median": 0.89,
+      "fa_test_mean": 4.734828870029819,
+      "fa_test_range": [
+        0.32882317838048497,
+        11.883735758984747
+      ],
+      "recall_mean": 0.43000000000000005,
+      "recall_at_median_thr": 0.44,
+      "recall_ci": [
+        0.24,
+        0.64
+      ]
+    },
+    {
+      "config": "2B alone, k=2",
+      "veto_4b_min": null,
+      "k": 2,
+      "thr_median": 0.76,
+      "fa_test_mean": 4.200877398911748,
+      "fa_test_range": [
+        0.0,
+        11.579024585677447
+      ],
+      "recall_mean": 0.36,
+      "recall_at_median_thr": 0.36,
+      "recall_ci": [
+        0.16,
+        0.56
+      ]
+    },
+    {
+      "config": "2B alone, k=3",
+      "veto_4b_min": null,
+      "k": 3,
+      "thr_median": 0.63,
+      "fa_test_mean": 4.4197082080087595,
+      "fa_test_range": [
+        0.0,
+        11.579024585677447
+      ],
+      "recall_mean": 0.392,
+      "recall_at_median_thr": 0.4,
+      "recall_ci": [
+        0.2,
+        0.6
+      ]
+    },
+    {
+      "config": "2B + 4B veto>=0.1, k=1",
+      "veto_4b_min": 0.1,
+      "k": 1,
+      "thr_median": 0.55,
+      "fa_test_mean": 4.447840997186852,
+      "fa_test_range": [
+        0.0,
+        9.257130834895019
+      ],
+      "recall_mean": 0.508,
+      "recall_at_median_thr": 0.64,
+      "recall_ci": [
+        0.44,
+        0.8
+      ]
+    },
+    {
+      "config": "2B + 4B veto>=0.3, k=1",
+      "veto_4b_min": 0.3,
+      "k": 1,
+      "thr_median": 0.3,
+      "fa_test_mean": 3.539979143402898,
+      "fa_test_range": [
+        0.0,
+        7.153237463327969
+      ],
+      "recall_mean": 0.4840000000000001,
+      "recall_at_median_thr": 0.56,
+      "recall_ci": [
+        0.36,
+        0.76
+      ]
+    },
+    {
+      "config": "2B + 4B veto>=0.1, k=2",
+      "veto_4b_min": 0.1,
+      "k": 2,
+      "thr_median": 0.3,
+      "fa_test_mean": 3.187167919337575,
+      "fa_test_range": [
+        0.0,
+        6.732458789014559
+      ],
+      "recall_mean": 0.4459999999999999,
+      "recall_at_median_thr": 0.52,
+      "recall_ci": [
+        0.32,
+        0.72
+      ]
+    }
+  ]
+}

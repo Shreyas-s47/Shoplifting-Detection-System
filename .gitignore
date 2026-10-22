@@ -34,3 +34,10 @@ report files/
 FINAL_PROJECT_REPORT.md
 walkthrough.md
 data/features_unified/
+
+# secrets
+.env
+
+# large / regenerable
+artifacts/models/vlm_lora/
+data/features_vlm/*.npy

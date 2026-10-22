@@ -1,0 +1,107 @@
+{
+  "hours_total": 6.00837962962963,
+  "hours_calib": 3.3282777777777777,
+  "hours_test": 2.680101851851852,
+  "n_store_videos": 71,
+  "hours_store": 4.110175925925926,
+  "cooldown_s": 30.0,
+  "window_s": 5.0,
+  "fixed_thresholds": [
+    {
+      "thr": 0.1,
+      "recall": 0.96,
+      "fa_per_hour": 31.788936747289664,
+      "fa_per_hour_store": 28.70923340669837,
+      "window_fa": 0.4309210526315789
+    },
+    {
+      "thr": 0.2,
+      "recall": 0.84,
+      "fa_per_hour": 28.626686494941477,
+      "fa_per_hour_store": 29.195830583083087,
+      "window_fa": 0.23096804511278196
+    },
+    {
+      "thr": 0.25,
+      "recall": 0.8,
+      "fa_per_hour": 26.962344256863485,
+      "fa_per_hour_store": 27.249441877544214,
+      "window_fa": 0.1788063909774436
+    },
+    {
+      "thr": 0.3,
+      "recall": 0.76,
+      "fa_per_hour": 22.302185990245103,
+      "fa_per_hour_store": 22.870067290081753,
+      "window_fa": 0.14614661654135339
+    },
+    {
+      "thr": 0.4,
+      "recall": 0.72,
+      "fa_per_hour": 15.977685485548731,
+      "fa_per_hour_store": 16.787602585272776,
+      "window_fa": 0.09210526315789473
+    },
+    {
+      "thr": 0.5,
+      "recall": 0.52,
+      "fa_per_hour": 11.65039566654595,
+      "fa_per_hour_store": 11.921630821425595,
+      "window_fa": 0.06179511278195489
+    },
+    {
+      "thr": 0.6,
+      "recall": 0.48,
+      "fa_per_hour": 9.653184980852359,
+      "fa_per_hour_store": 9.488644939502004,
+      "window_fa": 0.046757518796992484
+    },
+    {
+      "thr": 0.7,
+      "recall": 0.36,
+      "fa_per_hour": 8.321711190389964,
+      "fa_per_hour_store": 8.515450586732568,
+      "window_fa": 0.03265977443609023
+    },
+    {
+      "thr": 0.8,
+      "recall": 0.24,
+      "fa_per_hour": 5.825197833272975,
+      "fa_per_hour_store": 7.055659057578413,
+      "window_fa": 0.022791353383458647
+    },
+    {
+      "thr": 0.9,
+      "recall": 0.16,
+      "fa_per_hour": 3.6615529237715845,
+      "fa_per_hour_store": 4.379374587462463,
+      "window_fa": 0.011513157894736841
+    }
+  ],
+  "calibrated": [
+    {
+      "target_fa_per_hour": 1.0,
+      "thr": 0.938124664732778,
+      "fa_per_hour_test": 3.731201481425181,
+      "recall": 0.12
+    },
+    {
+      "target_fa_per_hour": 2.0,
+      "thr": 0.9124372653004248,
+      "fa_per_hour_test": 5.223682073995254,
+      "recall": 0.16
+    },
+    {
+      "target_fa_per_hour": 5.0,
+      "thr": 0.7606555576091535,
+      "fa_per_hour_test": 8.208643259135398,
+      "recall": 0.24
+    },
+    {
+      "target_fa_per_hour": 10.0,
+      "thr": 0.5428697914920254,
+      "fa_per_hour_test": 11.56672459241806,
+      "recall": 0.52
+    }
+  ]
+}

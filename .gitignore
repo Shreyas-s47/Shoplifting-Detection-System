@@ -41,3 +41,11 @@ data/features_unified/
 # large / regenerable
 artifacts/models/vlm_lora/
 data/features_vlm/*.npy
+
+# dashboard
+dashboard/node_modules/
+dashboard/dist/
+
+# live system runtime data
+artifacts/alerts/
+artifacts/uploads/

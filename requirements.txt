@@ -9,3 +9,14 @@ pandas>=2.0.0
 lapx>=0.5.5
 
 
+# vision-language verifier
+numpy>=2.0
+pillow>=11.0
+transformers==5.19.0
+peft==0.21.2
+accelerate>=1.15
+bitsandbytes>=0.50
+# live system backend
+fastapi>=0.135
+uvicorn>=0.41
+python-multipart>=0.0.22

@@ -113,16 +113,33 @@ See `PROJECT_PLAN.md` for the full project plan (architecture, datasets, storage
 - Early stopping (patience 8) and validation-only threshold selection are implemented.
 - Tests: `tests/test_model.py`.
 
-### Module 5 — Alert policy, live inference, ONNX, dashboard (NOT DONE)
+### Module 5 — Live review system: backend + dashboard (done)
 
-- `pipeline/live_demo.py` currently runs pose + tracking only; it does not yet run the classifier.
-- Smoothing/cooldown, ONNX INT8 export, FastAPI backend and dashboard are still to be built.
-
-
+- `backend/` (FastAPI): plays a video file in real time or reads the webcam, checks the last 5 s every 2.5 s with the
+  fine-tuned Qwen3-VL-2B verifier, raises alerts (threshold + cooldown), saves a 5 s clip and thumbnail, asks the model
+  for a one-line description, and stores everything in SQLite. Live view (MJPEG) and events (WebSocket).
+- `dashboard/` (React + Vite): source picker (video file, upload or webcam), live view with person boxes and the
+  P(theft) bar, P(theft) timeline, alert threshold slider, and a review queue where staff mark *Confirm theft* or
+  *False alarm*.
+- The verifier is swappable (`backend/verifier.py`: `mock`, `2b`, `cascade`), so a better model can be dropped in later.
+- Measured on UCF Shoplifting005 with the 2B: alert at 30 s for a theft labelled 24–31 s, normal parts scored ≤ 0.18,
+  ~650 ms per check on the RTX 4050, no windows skipped.
 
 ## How to run
 
 Install once: `python -m pip install -r requirements.txt`
+
+**Live review system (recommended):**
+
+- One click: run `start_system.bat` (builds the dashboard if needed, starts the backend, opens http://127.0.0.1:8000).
+- Or by hand: `cd dashboard && npm install && npm run build`, then `python -m backend.app` (add `--model mock` to try the
+  UI without a GPU, `--model cascade` for the experimental 2B + 4B veto) and open http://127.0.0.1:8000.
+- Dashboard development with hot reload: `python -m backend.app` in one terminal, `cd dashboard && npm run dev` in
+  another, then open http://127.0.0.1:5173.
+- Needs the LoRA adapter in `artifacts/models/vlm_lora/` (not in git; backed up in the private Kaggle dataset
+  `shreyas87/shoplift-a5`) and the Qwen3-VL-2B weights in the Hugging Face cache (`HF_HOME=D:/ml-cache/huggingface`).
+
+**Pose pipeline (earlier modules):**
 
 - Rebuild the clip manifest: `python -m pipeline.video_reader --raw-root data --manifest data/manifests/clips.csv`
 - Extract pose+tracking for one clip: `python -m pipeline.extract_keypoints <video> --output <out.jsonl> [--debug-video <out.mp4>]`

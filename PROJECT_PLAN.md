@@ -230,7 +230,7 @@ Rules for Phase A:
 
 | # | Step | Cost |
 |---|---|---|
-| B6 | `live_demo.py`: YOLO + ByteTrack + pose → per-person 5 s buffer → optional pre-filter → 2B → 4B veto → persistence + cooldown → alert with clip and explanation | ~1 day |
+| B6 ✅ (v1) | `live_demo.py`: YOLO + ByteTrack + pose → per-person 5 s buffer → optional pre-filter → 2B → 4B veto → persistence + cooldown → alert with clip and explanation | ~1 day |
 | B7 | Measure the fraction of normal footage the pose pre-filter skips, and the theft recall it keeps | ~30 min |
 | B8 | Task-specific compression and speed-up of the VLM (see below); measure FPS, latency and VRAM on the RTX 4050 | ~1–1.5 days |
 
@@ -264,7 +264,7 @@ Rules for B8:
 
 | # | Step | Cost |
 |---|---|---|
-| C9 | FastAPI + WebSocket backend, review-queue dashboard (clip, P(theft), reason, true/false feedback stored as future hard negatives) | ~1 day |
+| C9 ✅ | FastAPI + WebSocket backend, review-queue dashboard (clip, P(theft), reason, true/false feedback stored as future hard negatives) | ~1 day |
 | C10 | README + this plan with measured numbers only; honest framing: review tool, small test sets, literature ceiling 0.67–0.69 | ~0.5 day |
 | C11 | Commit, back up the LoRA adapter (not in git), push as Shreyas-s47 | 15 min |
 
@@ -419,8 +419,8 @@ tests/
 | 3 Behaviour models | Stopped | 2026-10-14 | pose models and autoencoder do not transfer to real footage |
 | 4 VLM tier | Done | 2026-10-16 | zero-shot 2B/4B, fast probe (failed), cascade, LoRA fine-tune (best, 0.763) |
 | A False-alarm reduction | In progress | 2026-10-22 | A1–A4 done (4B veto kept); A5 (Kaggle) next |
-| B Live system | Not started | | |
-| C Product + write-up | Not started | | |
+| B Live system | In progress | 2026-10-22 | B6 v1 done (backend/), B7–B8 next |
+| C Product + write-up | In progress | 2026-10-22 | C9 dashboard done; C10–C11 next |
 
 ## 16. Decision log
 
@@ -451,6 +451,8 @@ tests/
 - 2026-10-22: A3 done (4B zero-shot, 4-bit, re-checks every 2B window >= 0.25; 1,976 windows). The 4B veto is the biggest gain so far. At a ~5 false alarms/hour budget, raw event recall goes from 0.40–0.44 (2B alone, best k/thr: k=2 thr 0.7 5.3/h 0.44; k=3 thr 0.6 5.2/h 0.40) to 0.64 (veto p_yes >= 0.1, k=1, thr 0.6: 5.0/h). At ~3.5/h: 0.36 (2B, k=3 thr 0.7, 3.2/h) vs 0.56 (veto >= 0.3, k=1, thr 0.7, 3.5/h). With the veto, "2 in a row" no longer helps (k=2 lowers recall more than false alarms), so use the veto with k=1. Caveats: 25 events; the veto thresholds (0.1/0.3) and the operating point were read off the same data with no calibration split; in-between normal windows are approximated. Decision: keep the 2B -> 4B cascade; the 2B and 4B must both be available live (VRAM: swap or quantize the 2B, see B8 stage 3). Results in `artifacts/results/persistence.json`.
 
 - 2026-10-22: A4 done (`python -m vlm.persistence budget`, `artifacts/results/budget.json`). Budget <= 5 false alarms/hour; the 2B threshold is chosen only on half the normal videos, repeated over 20 random video splits; recall from the 25 theft events (never used for choosing), bootstrap CI over events. Mean event recall over splits / held-out FA/h: 2B alone k=1 0.43 / 4.7 (CI at median thr 0.24–0.64); 2B + 4B veto>=0.1 k=1 0.51 / 4.4 (0.64 at the median thr 0.55, CI 0.44–0.80); veto>=0.3 0.48 / 3.5. At <= 2/h every config falls to 0.19–0.30. Held-out FA/h varies 0–12 between splits, so per-store calibration matters. Honest headline: at ~4–5 false alarms per camera-hour the cascade catches about half of real thefts (0.51, vs 0.43 for the 2B alone); the A3 figure of 0.64 was optimistic, and the 2B-vs-cascade CIs overlap with only 25 events.
+
+- 2026-10-22: Live review system v1 committed (7d74027). `backend/` (FastAPI) + `dashboard/` (React + Vite): video files paced to real time and the webcam; full-frame 5 s windows every 2.5 s (same as the evaluated pipeline; person crops were not used because crops scored lower for the 4B); YOLO person boxes only for the overlay and for skipping empty scenes; alert = P >= threshold (+ optional 4B veto) with a 10 s cooldown; 5 s VP8 WebM clip + thumbnail + one-line description from the base 2B (adapter disabled) per alert; SQLite review store; MJPEG live view; WebSocket events. The verifier is swappable (mock / 2b / cascade). Verified: UCF Shoplifting005 alert at 30 s for a theft labelled 24-31 s, normal parts <= 0.18, ~650 ms per check, 0 skipped windows; webcam works (30 fps, person detected). Still to do: per-track cooldown (B6 v2), pre-filter measurement (B7), compression so the cascade fits in 6 GB (B8).
 
 ---
 

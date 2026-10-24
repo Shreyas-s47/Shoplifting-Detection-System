@@ -75,7 +75,7 @@ class Engine:
         self._jobs: queue.Queue[Window] = queue.Queue(maxsize=2)
         self._jpeg: bytes | None = None
         self._jpeg_lock = threading.Lock()
-        self.status = {"running": False, "source": None, "fps": 0.0, "video_time": 0.0, "last_p": None,
+        self.status = {"running": False, "source": None, "started": None, "fps": 0.0, "video_time": 0.0, "last_p": None,
                        "last_veto": None, "windows_scored": 0, "windows_dropped": 0, "avg_latency_ms": None,
                        "people": 0, "model": verifier.name, "has_veto": verifier.has_veto, "error": None}
         self._last_alert_t = -1e9
@@ -89,7 +89,7 @@ class Engine:
         self._stop.clear()
         self._last_alert_t = -1e9
         self.scores.clear()
-        self.status.update(running=True, source=label, video_time=0.0, last_p=None, last_veto=None,
+        self.status.update(running=True, source=label, started=time.time(), video_time=0.0, last_p=None, last_veto=None,
                            windows_scored=0, windows_dropped=0, error=None)
         self._threads = [threading.Thread(target=self._reader, args=(source,), daemon=True),
                          threading.Thread(target=self._worker, daemon=True)]

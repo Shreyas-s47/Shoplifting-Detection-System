@@ -7,8 +7,9 @@ async function call(method, url, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
-    const msg = await res.text();
-    throw new Error(`${res.status}: ${msg}`);
+    let msg = await res.text();
+    try { msg = JSON.parse(msg).detail || msg; } catch { /* plain text */ }
+    throw new Error(msg);
   }
   return res.json();
 }
@@ -16,11 +17,13 @@ async function call(method, url, body) {
 export const api = {
   status: () => call("GET", "/api/status"),
   videos: () => call("GET", "/api/videos"),
+  demos: () => call("GET", "/api/demos"),
   alerts: () => call("GET", "/api/alerts"),
   scores: () => call("GET", "/api/scores"),
   start: (body) => call("POST", "/api/start", body),
   stop: () => call("POST", "/api/stop"),
   review: (id, status) => call("POST", `/api/alerts/${id}/review`, { status }),
+  note: (id, note) => call("POST", `/api/alerts/${id}/note`, { note }),
   clearAlerts: () => call("DELETE", "/api/alerts"),
   patchSettings: (body) => call("PATCH", "/api/settings", body),
   upload: async (file) => {
@@ -30,6 +33,7 @@ export const api = {
     if (!res.ok) throw new Error(await res.text());
     return res.json();
   },
+  csvUrl: "/api/alerts.csv",
 };
 
 /** WebSocket event stream with automatic reconnect. Calls onEvent(event) for every message. */
@@ -62,6 +66,23 @@ export function useEvents(onEvent) {
   return connected;
 }
 
+/** Hash routing: "#/review/12" -> { page: "review", id: "12" }. Deep links and the back button work. */
+export function useRoute() {
+  const parse = () => {
+    const [, page = "monitor", id = null] = location.hash.replace(/^#/, "").split("/");
+    return { page, id };
+  };
+  const [route, setRoute] = useState(parse);
+  useEffect(() => {
+    const on = () => setRoute(parse());
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return route;
+}
+
+export const go = (page, id) => { location.hash = id != null ? `/${page}/${id}` : `/${page}`; };
+
 export const fmtTime = (s) => {
   if (s == null) return "--";
   const m = Math.floor(s / 60);
@@ -70,3 +91,32 @@ export const fmtTime = (s) => {
 
 export const fmtClock = (unix) =>
   new Date(unix * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+export const fmtAgo = (unix) => {
+  const s = Math.max(0, Date.now() / 1000 - unix);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(unix * 1000).toLocaleDateString();
+};
+
+export const fmtDuration = (s) => {
+  if (s == null || !isFinite(s)) return "--";
+  if (s < 60) return `${Math.round(s)} s`;
+  if (s < 3600) return `${Math.round(s / 60)} min`;
+  return `${(s / 3600).toFixed(1)} h`;
+};
+
+/** Small persisted preferences (theme, sound, notifications). Storage can be unavailable: fall back to defaults. */
+export function usePref(key, initial) {
+  const [value, setValue] = useState(() => {
+    try {
+      const v = localStorage.getItem(`shoplift.${key}`);
+      return v == null ? initial : JSON.parse(v);
+    } catch { return initial; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(`shoplift.${key}`, JSON.stringify(value)); } catch { /* not persisted */ }
+  }, [key, value]);
+  return [value, setValue];
+}

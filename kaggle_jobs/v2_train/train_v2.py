@@ -41,6 +41,7 @@ VARIANTS = {
     "B": {"frames": 16, "size": (256, 192), "crops": len(CROP_FRAMES), "crop_size": (256, 256), "vision_lora": True,
           "prompt": ZOOM},
 }
+LOAD_LOCK = threading.Lock()  # transformers model loading is not thread-safe
 LANG = r".*language_model.*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)"
 VIS = r".*visual\.blocks\.\d+\.(attn\.qkv|attn\.proj|mlp\.linear_fc1|mlp\.linear_fc2)"
 
@@ -56,6 +57,12 @@ class _Tee:
 
     def flush(self):
         self.stream.flush()
+
+    def isatty(self):
+        return False
+
+    def __getattr__(self, name):  # anything else (fileno, encoding, ...) from the real stream
+        return getattr(self.stream, name)
 
 
 def _start_log():
@@ -199,7 +206,8 @@ def run_variant(name, man, meta, results):
               f"FA@0.5 {r['false_alarm_at_0']:.2f}", flush=True)
         return r
 
-    model = Qwen3VLForConditionalGeneration.from_pretrained(BASE, torch_dtype=torch.float16, device_map={"": dev})
+    with LOAD_LOCK:
+        model = Qwen3VLForConditionalGeneration.from_pretrained(BASE, torch_dtype=torch.float16, device_map={"": dev})
     res = {"variant": name, "base": BASE, "cfg": {k: v for k, v in cfg.items() if k != "prompt"},
            "n_train": len(train), "n_train_pos": int(sum(x[3] for x in train))}
     res["zero_shot_ucf"] = evaluate(model, test_ucf, "zero-shot UCF test")

@@ -72,3 +72,29 @@ def test_api_rejects_unknown_video_paths(client):
     c, _ = client
     assert c.post("/api/start", json={"kind": "file", "path": "../../secret.mp4"}).status_code == 404
     assert c.post("/api/start", json={"kind": "radio"}).status_code == 400
+
+
+def test_api_note_csv_and_demos(client):
+    c, state = client
+    a = _alert(state["store"])
+    assert c.post(f"/api/alerts/{a['id']}/note", json={"note": "  customer paid at counter  "}).json()["note"] == "customer paid at counter"
+    assert c.post("/api/alerts/9999/note", json={"note": "x"}).status_code == 404
+    c.post(f"/api/alerts/{a['id']}/review", json={"status": "false_alarm"})
+    r = c.get("/api/alerts.csv")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    lines = r.text.strip().splitlines()
+    assert lines[0].startswith("id,created_local,source") and "false_alarm" in lines[1] and "customer paid at counter" in lines[1]
+    assert isinstance(c.get("/api/demos").json(), list)
+
+
+def test_store_adds_note_column_to_old_databases(tmp_path):
+    import sqlite3
+    db = tmp_path / "old.db"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, created REAL NOT NULL, source TEXT NOT NULL,"
+                " video_time REAL NOT NULL, score REAL NOT NULL, veto_score REAL, reason TEXT, clip TEXT NOT NULL,"
+                " thumb TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', reviewed REAL)")
+    con.commit(); con.close()
+    store = AlertStore(db)
+    a = _alert(store)
+    assert store.update(a["id"], note="checked")["note"] == "checked"

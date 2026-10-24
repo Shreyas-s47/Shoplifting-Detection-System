@@ -41,6 +41,12 @@ class _Tee:
     def flush(self):
         self.stream.flush()
 
+    def isatty(self):
+        return False
+
+    def __getattr__(self, name):  # anything else (fileno, encoding, ...) from the real stream
+        return getattr(self.stream, name)
+
 
 def _start_log():
     os.makedirs(WORK, exist_ok=True)

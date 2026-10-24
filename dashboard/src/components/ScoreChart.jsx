@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fmtTime } from "./api";
+import { fmtTime } from "../api";
 
 const H = 170;
 const PAD = { l: 34, r: 12, t: 12, b: 24 };

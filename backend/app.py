@@ -10,13 +10,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import csv
+import io
 import shutil
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -55,6 +57,10 @@ class StartRequest(BaseModel):
 
 class ReviewRequest(BaseModel):
     status: str          # "theft" | "false_alarm" | "pending"
+
+
+class NoteRequest(BaseModel):
+    note: str
 
 
 class SettingsPatch(BaseModel):
@@ -125,8 +131,38 @@ def stop():
 
 
 @app.get("/api/alerts")
-def alerts(limit: int = 200):
+def alerts(limit: int = 1000):
     return state["store"].list(limit)
+
+
+@app.get("/api/alerts.csv")
+def alerts_csv():
+    """Incident log for the store manager: every alert with its review outcome."""
+    rows = state["store"].list(100000)
+    cols = ["id", "created", "source", "video_time", "score", "veto_score", "status", "reviewed", "reason", "note", "clip"]
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["created_local" if c == "created" else "reviewed_local" if c == "reviewed" else c for c in cols])
+    for r in rows:
+        w.writerow([time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(r[c])) if c in ("created", "reviewed") and r[c]
+                    else r[c] for c in cols])
+    return Response(buf.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="alerts_{time.strftime("%Y%m%d_%H%M")}.csv"'})
+
+
+@app.get("/api/demos")
+def demos():
+    have = {v["path"] for v in list_videos(settings)}
+    return [{"label": label, "path": path, "expected": exp} for label, path, exp in settings.demo_videos if path in have]
+
+
+@app.post("/api/alerts/{alert_id}/note")
+def note(alert_id: int, req: NoteRequest):
+    a = state["store"].update(alert_id, note=req.note.strip()[:1000] or None)
+    if a is None:
+        raise HTTPException(404, "no such alert")
+    state["bus"].publish({"type": "alert_update", "alert": a})
+    return a
 
 
 @app.post("/api/alerts/{alert_id}/review")

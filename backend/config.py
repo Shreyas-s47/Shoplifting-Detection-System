@@ -36,6 +36,13 @@ class Settings:
     alerts_dir: Path = Path("artifacts/alerts")
     uploads_dir: Path = Path("artifacts/uploads")
     db_path: Path = Path("artifacts/alerts/alerts.db")
+    # quick picks on the Monitor page (label, path, expected): checked with the 2B model
+    demo_videos: tuple[tuple[str, str, str], ...] = (
+        ("Real CCTV: theft", "data/external/ucf_shoplifting/Shoplifting005_x264.mp4", "theft"),
+        ("Real CCTV: normal shopping", "data/external/ucf_normal/Normal_Videos_758_x264.mp4", "normal"),
+        ("Staged: theft", "data/shoplifting/shoplifting-4.mp4", "theft"),
+        ("Staged: normal", "data/normal/normal-12.mp4", "normal"),
+    )
     video_dirs: tuple[str, ...] = ("data/external/ucf_shoplifting", "data/shoplifting", "data/normal",
                                    "data/external/ucf_normal", "artifacts/uploads")
 

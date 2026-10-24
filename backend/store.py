@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS alerts (
     clip TEXT NOT NULL,              -- path relative to alerts_dir
     thumb TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending',   -- pending | theft | false_alarm
-    reviewed REAL
+    reviewed REAL,
+    note TEXT                        -- free-text staff note
 );
 """
 
@@ -32,6 +33,10 @@ class AlertStore:
         self._lock = threading.Lock()
         with self._lock:
             self._db.executescript(SCHEMA)
+            cols = {r[1] for r in self._db.execute("PRAGMA table_info(alerts)")}
+            if "note" not in cols:  # databases created before staff notes existed
+                self._db.execute("ALTER TABLE alerts ADD COLUMN note TEXT")
+                self._db.commit()
 
     def add(self, **row) -> dict:
         row.setdefault("created", time.time())

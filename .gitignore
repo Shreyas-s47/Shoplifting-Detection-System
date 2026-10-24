@@ -49,3 +49,4 @@ dashboard/dist/
 # live system runtime data
 artifacts/alerts/
 artifacts/uploads/
+artifacts/models/vlm_lora_hn/

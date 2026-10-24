@@ -166,7 +166,7 @@ def main():
             with torch.autocast("cuda", dtype=torch.float16):
                 m = margin(model, fr)
             loss = torch.nn.functional.binary_cross_entropy_with_logits(
-                m.clamp(-12, 12), torch.tensor(float(y), device="cuda"), pos_weight=pw)
+                m, torch.tensor(float(y), device="cuda"), pos_weight=pw)
             scaler.scale(loss / accum).backward()
             run.append(loss.item())
             step += 1

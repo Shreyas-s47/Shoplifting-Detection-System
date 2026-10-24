@@ -24,7 +24,7 @@ BASE = "Qwen/Qwen3-VL-2B-Instruct"   # or a local folder with Cosmos-Reason2-2B 
 N_FRAMES, CROP_FRAMES = 16, (1, 5, 9, 13)
 WORK = "/kaggle/working"
 CACHE = "/tmp/v2cache"
-EPOCHS, LR, ACCUM = 2, 1e-4, 8
+EPOCHS, LR, ACCUM, WARMUP_STEPS = 2, 1e-4, 8, 15
 SMOKE = False  # True: a few windows and 1 epoch, to test the pipeline
 STAGES = ("These {n} frames, in time order, come from a store CCTV camera. Look carefully at the customers' hands. "
           "Shoplifting looks like: a person picks up a product from a shelf or display, then puts it into their own bag, "
@@ -214,18 +214,22 @@ def run_variant(name, man, meta, results):
             p.data = p.data.float()
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=LR, weight_decay=0.01)
+    warm = WARMUP_STEPS  # linear warm-up over the first optimizer steps
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda k: min(1.0, (k + 1) / warm))
     scaler = torch.amp.GradScaler("cuda")
     n_pos = res["n_train_pos"]
     pw = torch.tensor(max(1.0, (len(train) - n_pos) / max(1, n_pos)) ** 0.5, device=dev)
-    total, step, t0, run = EPOCHS * len(train), 0, time.time(), []
+    total, step, t0, run, margins = EPOCHS * len(train), 0, time.time(), [], []
     for ep in range(EPOCHS):
         model.train()
         for k in rng.permutation(len(train)):
             s, i, box, y, _ = train[k]
             with torch.autocast("cuda", dtype=torch.float16):
                 m = margin(model, s, i, box)
+            # no clamp: a clamp zeroes the gradient once the margin saturates, and the run never recovers
+            # (v2 run 1 collapsed to "always No" at step ~100); BCE-with-logits is numerically stable as is
             loss = torch.nn.functional.binary_cross_entropy_with_logits(
-                m.clamp(-12, 12), torch.tensor(float(y), device=dev), pos_weight=pw)
+                m, torch.tensor(float(y), device=dev), pos_weight=pw)
             scaler.scale(loss / ACCUM).backward()
             run.append(loss.item())
             step += 1
@@ -234,9 +238,15 @@ def run_variant(name, man, meta, results):
                 torch.nn.utils.clip_grad_norm_(params, 1.0)
                 scaler.step(opt)
                 scaler.update()
+                sched.step()
                 opt.zero_grad(set_to_none=True)
+            margins.append((float(m.detach()), y))
             if step % 50 == 0:
-                print(f"  [{name}] ep{ep} {step}/{total} loss {np.mean(run[-50:]):.3f} {(time.time() - t0) / step:.1f}s/step", flush=True)
+                mp = [v for v, t in margins[-50:] if t == 1]
+                mn = [v for v, t in margins[-50:] if t == 0]
+                print(f"  [{name}] ep{ep} {step}/{total} loss {np.mean(run[-50:]):.3f} "
+                      f"margin theft {np.mean(mp) if mp else float('nan'):+.2f} normal {np.mean(mn) if mn else float('nan'):+.2f} "
+                      f"{(time.time() - t0) / step:.1f}s/step", flush=True)
         res[f"ucf_ep{ep + 1}"] = evaluate(model, test_ucf, f"ep{ep + 1} UCF test")
         res[f"kaggle_ep{ep + 1}"] = evaluate(model, test_kag, f"ep{ep + 1} Kaggle test")
         results[name] = res

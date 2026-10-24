@@ -1,0 +1,691 @@
+{
+ "summary": {
+  "model": "nvidia/Cosmos-Reason2-2B",
+  "quant": "fp16",
+  "frames": 8,
+  "prompt": "stages",
+  "size": "384x288",
+  "crop": false,
+  "n": 83,
+  "pos": 25,
+  "roc_auc": 0.6772413793103449,
+  "pr_auc": 0.4491629329244516,
+  "roc_ci": [
+   0.6048887005649717,
+   0.7592170825486503
+  ],
+  "pr_ci": [
+   0.39182070318788825,
+   0.6050824499565308
+  ],
+  "precision_at_0": 0.47368421052631576,
+  "recall_at_0": 0.36,
+  "false_alarm_rate_at_0": 0.1724137931034483
+ },
+ "rows": [
+  {
+   "clip": "Shoplifting001_x264.mp4",
+   "start": 1700,
+   "end": 1850,
+   "label": 1,
+   "score": 0.3127545714378357,
+   "p_yes": 0.5775574779827466
+  },
+  {
+   "clip": "Shoplifting001_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": 0.09401160478591919,
+   "p_yes": 0.5234856062390493
+  },
+  {
+   "clip": "Shoplifting001_x264.mp4",
+   "start": 2400,
+   "end": 2550,
+   "label": 0,
+   "score": 0.09405243396759033,
+   "p_yes": 0.5234957910043967
+  },
+  {
+   "clip": "Shoplifting001_x264.mp4",
+   "start": 4050,
+   "end": 4200,
+   "label": 0,
+   "score": -0.10917884111404419,
+   "p_yes": 0.4727323702314759
+  },
+  {
+   "clip": "Shoplifting004_x264.mp4",
+   "start": 3475,
+   "end": 3625,
+   "label": 1,
+   "score": 0.04711693525314331,
+   "p_yes": 0.5117770551332125
+  },
+  {
+   "clip": "Shoplifting004_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -1.702929675579071,
+   "p_yes": 0.154083019838211
+  },
+  {
+   "clip": "Shoplifting004_x264.mp4",
+   "start": 1650,
+   "end": 1800,
+   "label": 0,
+   "score": 0.1252652406692505,
+   "p_yes": 0.5312754246428703
+  },
+  {
+   "clip": "Shoplifting004_x264.mp4",
+   "start": 6450,
+   "end": 6600,
+   "label": 0,
+   "score": 0.00031363964080810547,
+   "p_yes": 0.5000784099095593
+  },
+  {
+   "clip": "Shoplifting005_x264.mp4",
+   "start": 750,
+   "end": 900,
+   "label": 1,
+   "score": -1.656036600470543,
+   "p_yes": 0.1602947538959927
+  },
+  {
+   "clip": "Shoplifting005_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -1.4841952174901962,
+   "p_yes": 0.1847945925485085
+  },
+  {
+   "clip": "Shoplifting005_x264.mp4",
+   "start": 1200,
+   "end": 1350,
+   "label": 0,
+   "score": -2.1716959178447723,
+   "p_yes": 0.10232115569241244
+  },
+  {
+   "clip": "Shoplifting005_x264.mp4",
+   "start": 1800,
+   "end": 1950,
+   "label": 0,
+   "score": -1.5310259908437729,
+   "p_yes": 0.17784362067303677
+  },
+  {
+   "clip": "Shoplifting007_x264.mp4",
+   "start": 580,
+   "end": 730,
+   "label": 1,
+   "score": -0.9372650682926178,
+   "p_yes": 0.28145311693438174
+  },
+  {
+   "clip": "Shoplifting007_x264.mp4",
+   "start": 4700,
+   "end": 4850,
+   "label": 1,
+   "score": -1.37476746737957,
+   "p_yes": 0.2018506822923675
+  },
+  {
+   "clip": "Shoplifting007_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -0.9841522574424744,
+   "p_yes": 0.27206866241761213
+  },
+  {
+   "clip": "Shoplifting007_x264.mp4",
+   "start": 2400,
+   "end": 2550,
+   "label": 0,
+   "score": -1.0934403538703918,
+   "p_yes": 0.25097099108580656
+  },
+  {
+   "clip": "Shoplifting007_x264.mp4",
+   "start": 4200,
+   "end": 4350,
+   "label": 0,
+   "score": -1.1716319918632507,
+   "p_yes": 0.23656012076709315
+  },
+  {
+   "clip": "Shoplifting010_x264.mp4",
+   "start": 760,
+   "end": 910,
+   "label": 1,
+   "score": 0.0002492070198059082,
+   "p_yes": 0.5000623017546291
+  },
+  {
+   "clip": "Shoplifting010_x264.mp4",
+   "start": 1685,
+   "end": 1835,
+   "label": 1,
+   "score": 0.01588338613510132,
+   "p_yes": 0.5039707630548041
+  },
+  {
+   "clip": "Shoplifting010_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -2.6091890037059784,
+   "p_yes": 0.06854936800788287
+  },
+  {
+   "clip": "Shoplifting010_x264.mp4",
+   "start": 1200,
+   "end": 1350,
+   "label": 0,
+   "score": 0.9220330715179443,
+   "p_yes": 0.715456176863403
+  },
+  {
+   "clip": "Shoplifting010_x264.mp4",
+   "start": 2550,
+   "end": 2700,
+   "label": 0,
+   "score": -0.10906171798706055,
+   "p_yes": 0.4727615640226108
+  },
+  {
+   "clip": "Shoplifting015_x264.mp4",
+   "start": 2010,
+   "end": 2160,
+   "label": 1,
+   "score": -0.9528603851795197,
+   "p_yes": 0.27830993940178594
+  },
+  {
+   "clip": "Shoplifting015_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -1.0622886419296265,
+   "p_yes": 0.2568723352319431
+  },
+  {
+   "clip": "Shoplifting015_x264.mp4",
+   "start": 750,
+   "end": 900,
+   "label": 0,
+   "score": -1.2809904664754868,
+   "p_yes": 0.2173816714373051
+  },
+  {
+   "clip": "Shoplifting015_x264.mp4",
+   "start": 1650,
+   "end": 1800,
+   "label": 0,
+   "score": -1.1091431975364685,
+   "p_yes": 0.24803065752868658
+  },
+  {
+   "clip": "Shoplifting016_x264.mp4",
+   "start": 630,
+   "end": 720,
+   "label": 1,
+   "score": 1.1095097362995148,
+   "p_yes": 0.7520376998336429
+  },
+  {
+   "clip": "Shoplifting016_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": 0.5002394020557404,
+   "p_yes": 0.6225155899240556
+  },
+  {
+   "clip": "Shoplifting016_x264.mp4",
+   "start": 300,
+   "end": 450,
+   "label": 0,
+   "score": 1.4688652157783508,
+   "p_yes": 0.8128848431434963
+  },
+  {
+   "clip": "Shoplifting016_x264.mp4",
+   "start": 1200,
+   "end": 1350,
+   "label": 0,
+   "score": -3.7343034762889147,
+   "p_yes": 0.02333239863508556
+  },
+  {
+   "clip": "Shoplifting017_x264.mp4",
+   "start": 360,
+   "end": 420,
+   "label": 1,
+   "score": 1.140855461359024,
+   "p_yes": 0.7578366681146074
+  },
+  {
+   "clip": "Shoplifting017_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -0.1091262698173523,
+   "p_yes": 0.4727454739864285
+  },
+  {
+   "clip": "Shoplifting020_x264.mp4",
+   "start": 2340,
+   "end": 2460,
+   "label": 1,
+   "score": 0.5939975380897522,
+   "p_yes": 0.6442818399726318
+  },
+  {
+   "clip": "Shoplifting020_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -0.6872150897979736,
+   "p_yes": 0.3346528764636264
+  },
+  {
+   "clip": "Shoplifting020_x264.mp4",
+   "start": 3000,
+   "end": 3150,
+   "label": 0,
+   "score": -2.0621725246310234,
+   "p_yes": 0.11282818175099091
+  },
+  {
+   "clip": "Shoplifting020_x264.mp4",
+   "start": 5550,
+   "end": 5700,
+   "label": 0,
+   "score": -1.3903297632932663,
+   "p_yes": 0.19935511723578336
+  },
+  {
+   "clip": "Shoplifting021_x264.mp4",
+   "start": 2070,
+   "end": 2220,
+   "label": 1,
+   "score": 0.18769067525863647,
+   "p_yes": 0.5467854038565365
+  },
+  {
+   "clip": "Shoplifting021_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": 0.32830196619033813,
+   "p_yes": 0.5813461617914895
+  },
+  {
+   "clip": "Shoplifting021_x264.mp4",
+   "start": 1350,
+   "end": 1500,
+   "label": 0,
+   "score": -0.14041930437088013,
+   "p_yes": 0.4649527422535388
+  },
+  {
+   "clip": "Shoplifting021_x264.mp4",
+   "start": 3300,
+   "end": 3450,
+   "label": 0,
+   "score": 0.0939987301826477,
+   "p_yes": 0.523482394688553
+  },
+  {
+   "clip": "Shoplifting022_x264.mp4",
+   "start": 270,
+   "end": 420,
+   "label": 1,
+   "score": -0.43728333711624146,
+   "p_yes": 0.392388485675713
+  },
+  {
+   "clip": "Shoplifting022_x264.mp4",
+   "start": 1440,
+   "end": 1560,
+   "label": 1,
+   "score": -0.9529206156730652,
+   "p_yes": 0.2782978420568582
+  },
+  {
+   "clip": "Shoplifting022_x264.mp4",
+   "start": 600,
+   "end": 750,
+   "label": 0,
+   "score": -0.39041656255722046,
+   "p_yes": 0.4036170257712721
+  },
+  {
+   "clip": "Shoplifting022_x264.mp4",
+   "start": 900,
+   "end": 1050,
+   "label": 0,
+   "score": -0.8748068809509277,
+   "p_yes": 0.29425507541425533
+  },
+  {
+   "clip": "Shoplifting022_x264.mp4",
+   "start": 1950,
+   "end": 2100,
+   "label": 0,
+   "score": -1.6717334687709808,
+   "p_yes": 0.1581931992830876
+  },
+  {
+   "clip": "Shoplifting027_x264.mp4",
+   "start": 1080,
+   "end": 1160,
+   "label": 1,
+   "score": -0.6560167074203491,
+   "p_yes": 0.341634969787217
+  },
+  {
+   "clip": "Shoplifting027_x264.mp4",
+   "start": 1515,
+   "end": 1665,
+   "label": 1,
+   "score": -0.2341204285621643,
+   "p_yes": 0.44173578339412
+  },
+  {
+   "clip": "Shoplifting027_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -0.4525059461593628,
+   "p_yes": 0.38876512035636507
+  },
+  {
+   "clip": "Shoplifting027_x264.mp4",
+   "start": 300,
+   "end": 450,
+   "label": 0,
+   "score": -1.421650230884552,
+   "p_yes": 0.19440300979980088
+  },
+  {
+   "clip": "Shoplifting027_x264.mp4",
+   "start": 750,
+   "end": 900,
+   "label": 0,
+   "score": -4.062404237687588,
+   "p_yes": 0.0169165057526384
+  },
+  {
+   "clip": "Shoplifting028_x264.mp4",
+   "start": 630,
+   "end": 780,
+   "label": 1,
+   "score": -0.2341884970664978,
+   "p_yes": 0.4417189974080562
+  },
+  {
+   "clip": "Shoplifting028_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -4.578095065429807,
+   "p_yes": 0.01016995908673358
+  },
+  {
+   "clip": "Shoplifting028_x264.mp4",
+   "start": 150,
+   "end": 300,
+   "label": 0,
+   "score": -2.4840935096144676,
+   "p_yes": 0.07698083455352434
+  },
+  {
+   "clip": "Shoplifting028_x264.mp4",
+   "start": 1200,
+   "end": 1350,
+   "label": 0,
+   "score": -3.4843427538871765,
+   "p_yes": 0.02976102504823464
+  },
+  {
+   "clip": "Shoplifting029_x264.mp4",
+   "start": 1170,
+   "end": 1320,
+   "label": 1,
+   "score": -1.9373472183942795,
+   "p_yes": 0.1259395818903828
+  },
+  {
+   "clip": "Shoplifting029_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -4.624971427954733,
+   "p_yes": 0.009708751183307458
+  },
+  {
+   "clip": "Shoplifting029_x264.mp4",
+   "start": 450,
+   "end": 600,
+   "label": 0,
+   "score": -1.6404574513435364,
+   "p_yes": 0.1624028267110996
+  },
+  {
+   "clip": "Shoplifting029_x264.mp4",
+   "start": 1950,
+   "end": 2100,
+   "label": 0,
+   "score": -4.140561915934086,
+   "p_yes": 0.015664621390366226
+  },
+  {
+   "clip": "Shoplifting031_x264.mp4",
+   "start": 150,
+   "end": 300,
+   "label": 1,
+   "score": -0.6559939086437225,
+   "p_yes": 0.3416400977183619
+  },
+  {
+   "clip": "Shoplifting033_x264.mp4",
+   "start": 630,
+   "end": 750,
+   "label": 1,
+   "score": -1.0934839248657227,
+   "p_yes": 0.25096280050061054
+  },
+  {
+   "clip": "Shoplifting033_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -1.124784767627716,
+   "p_yes": 0.24512483725547915
+  },
+  {
+   "clip": "Shoplifting033_x264.mp4",
+   "start": 150,
+   "end": 300,
+   "label": 0,
+   "score": -0.5153612196445465,
+   "p_yes": 0.37393757387922444
+  },
+  {
+   "clip": "Shoplifting033_x264.mp4",
+   "start": 300,
+   "end": 450,
+   "label": 0,
+   "score": -0.8278957903385162,
+   "p_yes": 0.3040901779859953
+  },
+  {
+   "clip": "Shoplifting034_x264.mp4",
+   "start": 7350,
+   "end": 7470,
+   "label": 1,
+   "score": -0.43721064925193787,
+   "p_yes": 0.3924058160345708
+  },
+  {
+   "clip": "Shoplifting034_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -1.5466421991586685,
+   "p_yes": 0.17557176814405404
+  },
+  {
+   "clip": "Shoplifting034_x264.mp4",
+   "start": 5550,
+   "end": 5700,
+   "label": 0,
+   "score": -0.15597450733184814,
+   "p_yes": 0.4610852345502374
+  },
+  {
+   "clip": "Shoplifting034_x264.mp4",
+   "start": 11700,
+   "end": 11850,
+   "label": 0,
+   "score": -1.4528356492519379,
+   "p_yes": 0.18956554042131635
+  },
+  {
+   "clip": "Shoplifting037_x264.mp4",
+   "start": 1140,
+   "end": 1200,
+   "label": 1,
+   "score": -0.10919374227523804,
+   "p_yes": 0.47272865602205216
+  },
+  {
+   "clip": "Shoplifting037_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -0.4373020827770233,
+   "p_yes": 0.3923840163487471
+  },
+  {
+   "clip": "Shoplifting037_x264.mp4",
+   "start": 300,
+   "end": 450,
+   "label": 0,
+   "score": -0.23410654067993164,
+   "p_yes": 0.44173920822199253
+  },
+  {
+   "clip": "Shoplifting037_x264.mp4",
+   "start": 750,
+   "end": 900,
+   "label": 0,
+   "score": -1.4216474741697311,
+   "p_yes": 0.19440344153059474
+  },
+  {
+   "clip": "Shoplifting039_x264.mp4",
+   "start": 2190,
+   "end": 2340,
+   "label": 1,
+   "score": -1.1090907454490662,
+   "p_yes": 0.24804044057288097
+  },
+  {
+   "clip": "Shoplifting039_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -0.6872405409812927,
+   "p_yes": 0.3346472095186302
+  },
+  {
+   "clip": "Shoplifting039_x264.mp4",
+   "start": 900,
+   "end": 1050,
+   "label": 0,
+   "score": 0.12524443864822388,
+   "p_yes": 0.5312702444817861
+  },
+  {
+   "clip": "Shoplifting039_x264.mp4",
+   "start": 2550,
+   "end": 2700,
+   "label": 0,
+   "score": -1.437276467680931,
+   "p_yes": 0.19196745748845362
+  },
+  {
+   "clip": "Shoplifting044_x264.mp4",
+   "start": 11085,
+   "end": 11235,
+   "label": 1,
+   "score": 0.25018244981765747,
+   "p_yes": 0.5622214074947637
+  },
+  {
+   "clip": "Shoplifting044_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -2.7809565998613834,
+   "p_yes": 0.05836196257475306
+  },
+  {
+   "clip": "Shoplifting044_x264.mp4",
+   "start": 6750,
+   "end": 6900,
+   "label": 0,
+   "score": -0.3435484766960144,
+   "p_yes": 0.41494776798823735
+  },
+  {
+   "clip": "Shoplifting044_x264.mp4",
+   "start": 14400,
+   "end": 14550,
+   "label": 0,
+   "score": -1.4685474634170532,
+   "p_yes": 0.18716349277286887
+  },
+  {
+   "clip": "Shoplifting049_x264.mp4",
+   "start": 1110,
+   "end": 1260,
+   "label": 1,
+   "score": -0.7653520703315735,
+   "p_yes": 0.3174854033406116
+  },
+  {
+   "clip": "Shoplifting049_x264.mp4",
+   "start": 0,
+   "end": 150,
+   "label": 0,
+   "score": -0.2341795563697815,
+   "p_yes": 0.4417212022147408
+  },
+  {
+   "clip": "Shoplifting049_x264.mp4",
+   "start": 450,
+   "end": 600,
+   "label": 0,
+   "score": -0.15601521730422974,
+   "p_yes": 0.4610751187226809
+  },
+  {
+   "clip": "Shoplifting049_x264.mp4",
+   "start": 1950,
+   "end": 2100,
+   "label": 0,
+   "score": -2.5154748931527138,
+   "p_yes": 0.07478042788499302
+  }
+ ]
+}

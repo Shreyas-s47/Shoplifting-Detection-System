@@ -12,6 +12,7 @@ export default function Monitor({ status, settings, setSettings, alerts, points,
 
   return (
     <div className="monitor">
+      <div className="monitor-main">
       <section className="stage-card card" aria-label="Live camera">
         <div className="stage">
           {running || points.length ? (
@@ -38,6 +39,11 @@ export default function Monitor({ status, settings, setSettings, alerts, points,
           <Stat icon={Gauge} label="Model time per check" value={status?.avg_latency_ms != null ? `${status.avg_latency_ms} ms` : "--"} />
         </div>
       </section>
+
+      <section className="monitor-chart">
+        <ScoreChart points={points} alerts={live} threshold={settings?.threshold ?? 0.5} />
+      </section>
+      </div>
 
       <aside className="monitor-side">
         <SourcePanel status={status} settings={settings} setSettings={setSettings} toast={toast} fail={fail} />
@@ -66,9 +72,6 @@ export default function Monitor({ status, settings, setSettings, alerts, points,
         </div>
       </aside>
 
-      <section className="monitor-chart">
-        <ScoreChart points={points} alerts={live} threshold={settings?.threshold ?? 0.5} />
-      </section>
     </div>
   );
 }

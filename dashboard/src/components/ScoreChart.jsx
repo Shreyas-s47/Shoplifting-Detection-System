@@ -70,7 +70,7 @@ export default function ScoreChart({ points, alerts, threshold }) {
             </g>
           )}
           {!visible.length && (
-            <text x={w / 2} y={H / 2} className="tick" textAnchor="middle">Start a video or the webcam to see scores</text>
+            <text x={w / 2} y={PAD.t + 26} className="tick" textAnchor="middle">Start a video or the webcam to see scores</text>
           )}
         </svg>
         {hover && (

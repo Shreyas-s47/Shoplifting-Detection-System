@@ -120,3 +120,25 @@ export function usePref(key, initial) {
   }, [key, value]);
   return [value, setValue];
 }
+
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Animate a number from its previous value to `target` (ease-out, ~0.7 s); instant with reduced motion. */
+export function useCountUp(target, ms = 700) {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (typeof target !== "number" || reducedMotion()) { setShown(target); from.current = target; return undefined; }
+    const start = performance.now(), a = typeof from.current === "number" ? from.current : 0;
+    let raf;
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / ms);
+      const eased = 1 - (1 - k) ** 3;
+      setShown(a + (target - a) * eased);
+      if (k < 1) raf = requestAnimationFrame(step); else from.current = target;
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return shown;
+}

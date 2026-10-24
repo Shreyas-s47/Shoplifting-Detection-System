@@ -188,25 +188,12 @@ class Engine:
         self._jobs.put_nowait(win)
 
     def _draw(self, img: np.ndarray, boxes, t_video: float) -> None:
+        """Person boxes only (red while an alert is showing). Score, time and the alert banner are drawn by the
+        dashboard (risk dial, chips, glow), so the frame itself stays a clean camera view."""
         alert = time.time() < self._alert_banner_until
         for x1, y1, x2, y2 in boxes:
-            cv2.rectangle(img, (x1, y1), (x2, y2), (0, 0, 255) if alert else (80, 220, 80), 2)
-        p = self.status["last_p"]
-        h, w = img.shape[:2]
-        cv2.rectangle(img, (0, h - 28), (w, h), (20, 20, 20), -1)
-        if p is not None:
-            bar = int((w - 170) * p)
-            col = (0, 0, 255) if p >= self.cfg.threshold else (0, 200, 255) if p >= self.cfg.threshold / 2 else (80, 200, 80)
-            cv2.rectangle(img, (160, h - 20), (160 + bar, h - 8), col, -1)
-            tx = int(160 + (w - 170) * self.cfg.threshold)
-            cv2.line(img, (tx, h - 24), (tx, h - 4), (255, 255, 255), 1)
-        cv2.putText(img, f"P(theft) {p:.2f}" if p is not None else "P(theft)  --", (8, h - 9),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
-        cv2.putText(img, f"{t_video:6.1f}s", (w - 80, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
-        if alert:
-            cv2.rectangle(img, (0, 0), (w - 1, h - 1), (0, 0, 255), 4)
-            cv2.putText(img, "REVIEW ALERT", (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2, cv2.LINE_AA)
-        ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            cv2.rectangle(img, (x1, y1), (x2, y2), (60, 60, 240) if alert else (240, 190, 60), 2, cv2.LINE_AA)
+        ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 82])
         if ok:
             with self._jpeg_lock:
                 self._jpeg = jpg.tobytes()

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Clock, Hourglass, ShieldAlert, Target, XCircle } from "lucide-react";
-import { fmtDuration } from "../api";
+import { CheckCircle2, Clock, Hourglass, ShieldAlert, Sparkles, Target, XCircle } from "lucide-react";
+import { fmtDuration, useCountUp } from "../api";
 
 const BUCKETS = [[60, "minute"], [300, "5 minutes"], [900, "15 minutes"], [3600, "hour"], [86400, "day"]];
 
@@ -34,14 +34,15 @@ export default function Insights({ alerts }) {
 
   return (
     <div className="insights">
+      <Summary alerts={alerts} m={m} />
       <div className="kpis">
-        <Kpi icon={ShieldAlert} label="Alerts raised" value={alerts.length} />
-        <Kpi icon={Hourglass} label="Waiting for review" value={m.pending} tone={m.pending ? "warn" : ""} />
-        <Kpi icon={CheckCircle2} label="Confirmed thefts" value={m.theft} />
-        <Kpi icon={XCircle} label="False alarms" value={m.fa} />
-        <Kpi icon={Target} label="Staff-measured precision" value={m.precision == null ? "--" : `${Math.round(m.precision * 100)}%`}
-             hint="confirmed ÷ reviewed" />
-        <Kpi icon={Clock} label="Median time to review" value={fmtDuration(m.median)} />
+        <Kpi icon={ShieldAlert} label="Alerts raised" num={alerts.length} />
+        <Kpi icon={Hourglass} label="Waiting for review" num={m.pending} tone={m.pending ? "warn" : ""} />
+        <Kpi icon={CheckCircle2} label="Confirmed thefts" num={m.theft} />
+        <Kpi icon={XCircle} label="False alarms" num={m.fa} />
+        <Kpi icon={Target} label="Staff-measured precision" num={m.precision == null ? null : m.precision * 100}
+             fmt={(v) => `${Math.round(v)}%`} hint="confirmed ÷ reviewed" />
+        <Kpi icon={Clock} label="Median time to review" num={m.median} fmt={fmtDuration} />
       </div>
       <AlertsOverTime alerts={alerts} />
       <div className="card">
@@ -68,13 +69,34 @@ export default function Insights({ alerts }) {
   );
 }
 
-function Kpi({ icon: Icon, label, value, hint, tone = "" }) {
+function Kpi({ icon: Icon, label, num, fmt = (v) => Math.round(v), hint, tone = "" }) {
+  const shown = useCountUp(num ?? 0);
   return (
     <div className={`card kpi ${tone}`}>
-      <Icon size={18} aria-hidden className="kpi-icon" />
-      <div className="kpi-value mono">{value}</div>
+      <span className="kpi-icon"><Icon size={18} aria-hidden /></span>
+      <div className="kpi-value mono">{num == null ? "--" : fmt(shown)}</div>
       <div className="muted small">{label}</div>
       {hint && <div className="muted tiny">{hint}</div>}
+    </div>
+  );
+}
+
+/** One plain-English sentence about the session, built only from the stored alerts. */
+function Summary({ alerts, m }) {
+  const first = Math.min(...alerts.map((a) => a.created));
+  const since = new Date(first * 1000).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const top = m.sources[0];
+  return (
+    <div className="card summary">
+      <Sparkles size={18} aria-hidden className="summary-icon" />
+      <p>
+        Since <strong>{since}</strong>: <strong>{alerts.length}</strong> alert{alerts.length === 1 ? "" : "s"} from{" "}
+        {m.sources.length} source{m.sources.length === 1 ? "" : "s"}.{" "}
+        {m.reviewed ? <>Staff reviewed <strong>{m.reviewed}</strong>: {m.theft} confirmed, {m.fa} false alarm{m.fa === 1 ? "" : "s"}
+          {m.precision != null && <> (precision <strong>{Math.round(m.precision * 100)}%</strong>)</>}. </> : "None reviewed yet. "}
+        {m.pending > 0 && <><strong>{m.pending}</strong> still waiting. </>}
+        Busiest source: <strong>{top.source}</strong> ({top.total}).
+      </p>
     </div>
   );
 }

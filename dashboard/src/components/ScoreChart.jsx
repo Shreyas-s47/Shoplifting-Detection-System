@@ -23,6 +23,8 @@ export default function ScoreChart({ points, alerts, threshold }) {
   const x = (t) => PAD.l + ((t - tMin) / SPAN) * (w - PAD.l - PAD.r);
   const y = (p) => PAD.t + (1 - p) * (H - PAD.t - PAD.b);
   const path = visible.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.p).toFixed(1)}`).join("");
+  const area = visible.length > 1
+    ? `${path}L${x(visible[visible.length - 1].t).toFixed(1)},${y(0)}L${x(visible[0].t).toFixed(1)},${y(0)}Z` : "";
   const marks = alerts.filter((a) => a.t >= tMin);
   const ticks = [];
   for (let t = Math.ceil(tMin / 20) * 20; t <= tMax; t += 20) if (t >= 0) ticks.push(t);
@@ -56,6 +58,12 @@ export default function ScoreChart({ points, alerts, threshold }) {
           ))}
           <line x1={PAD.l} x2={w - PAD.r} y1={y(threshold)} y2={y(threshold)} className="threshold" />
           <text x={w - PAD.r} y={y(threshold) - 5} className="tick" textAnchor="end">alert threshold {threshold.toFixed(2)}</text>
+          <defs>
+            <linearGradient id="score-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" className="area-stop-a" /><stop offset="100%" className="area-stop-b" />
+            </linearGradient>
+          </defs>
+          {area && <path d={area} className="series-area" fill="url(#score-area)" />}
           {path && <path d={path} className="series" />}
           {marks.map((a) => (
             <g key={a.id}>

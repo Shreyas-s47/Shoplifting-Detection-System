@@ -59,16 +59,19 @@ def starts_for(fps: float, total: int) -> list[int]:
     return list(range(0, max(1, total - win + 1), stride)) or [0]
 
 
-def cmd_dense2b() -> None:
+def cmd_dense2b(adapter: str | None = None, out: Path = DENSE) -> None:
+    """adapter=None: the v1 adapter, reusing its grid scores from false_alarm.py. Any other adapter also
+    re-scores the 5 s grid itself, so its in-between windows follow its own scores (same procedure)."""
     from vlm.demo import SIZE, load_finetuned
     from vlm.false_alarm import p_of
 
-    processor, model, yes, no = load_finetuned()
-    dense = json.loads(DENSE.read_text()) if DENSE.exists() else {"theft": {}, "normal": {}}
+    processor, model, yes, no = load_finetuned(adapter=adapter) if adapter else load_finetuned()
+    DENSE_OUT = out
+    dense = json.loads(DENSE_OUT.read_text()) if DENSE_OUT.exists() else {"theft": {}, "normal": {}}
     t0, n = time.time(), 0
 
     def save() -> None:
-        DENSE.write_text(json.dumps(dense), encoding="utf-8")
+        DENSE_OUT.write_text(json.dumps(dense), encoding="utf-8")
 
     for name, info in theft_events().items():
         if name in dense["theft"]:
@@ -90,6 +93,13 @@ def cmd_dense2b() -> None:
         path = str(NORMAL_DIR / name)
         fps, total = video_info(path)
         win, grid = int(WIN_S * fps), v["p_theft"]
+        if adapter:  # re-score the grid with this adapter (same windows as false_alarm.py)
+            grid = []
+            for g in range(0, max(1, total - win + 1), win):
+                fr = read_frames(path, g, g + win, 8, SIZE)
+                if len(fr) >= 4:
+                    grid.append(p_of(processor, model, yes, no, fr, PROMPTS["stages"]))
+            n += len(grid)
         off = {}
         for i in range(len(grid) - 1):
             if max(grid[i], grid[i + 1]) >= NEIGHBOUR:
@@ -196,14 +206,15 @@ def cmd_report() -> None:
               f"{r['event_recall']:15.2f} {r['event_recall_no_cooldown']:20.2f}")
 
 
-def cmd_budget(budget: float = 5.0, n_splits: int = 20) -> None:
+def cmd_budget(budget: float = 5.0, n_splits: int = 20, dense_path: Path = DENSE) -> None:
     """A4: pick the 2B threshold on half the normal videos so false alarms <= budget, report the other half.
 
     The configuration families (2B alone vs 2B + 4B veto, k) are fixed in advance; only the 2B threshold is
     chosen, and only from normal footage. Recall comes from the 25 theft events, never used for choosing.
     Repeated over random video splits; event-recall CI by bootstrap over events."""
-    dense = json.loads(DENSE.read_text())
-    veto = json.loads(VETO.read_text())
+    dense = json.loads(dense_path.read_text())
+    has_veto = dense_path == DENSE  # 4B veto scores exist only for the v1 windows
+    veto = json.loads(VETO.read_text()) if has_veto else {}
     names = sorted(dense["normal"])
     secs = {n: dense["normal"][n]["seconds"] for n in names}
 
@@ -212,9 +223,10 @@ def cmd_budget(budget: float = 5.0, n_splits: int = 20) -> None:
             return p
         return [x if (x < VETO_MIN or veto.get(f"{kind}|{name}|{j}", 0.0) >= t4) else 0.0 for j, x in enumerate(p)]
 
-    seqs = {t4: {n: apply("normal", n, normal_sequence(dense["normal"][n]), t4) for n in names} for t4 in (None, 0.1, 0.3)}
+    t4s = (None, 0.1, 0.3) if has_veto else (None,)
+    seqs = {t4: {n: apply("normal", n, normal_sequence(dense["normal"][n]), t4) for n in names} for t4 in t4s}
     theft = {t4: {n: apply("theft", n, [x if x is not None else 0.0 for x in v["p"]], t4) for n, v in dense["theft"].items()}
-             for t4 in (None, 0.1, 0.3)}
+             for t4 in t4s}
     grid = [round(x, 2) for x in np.arange(0.30, 0.96, 0.01)]
 
     def fa_rate(t4, k, thr, vids):
@@ -236,6 +248,8 @@ def cmd_budget(budget: float = 5.0, n_splits: int = 20) -> None:
     for t4, k, label in [(None, 1, "2B alone, k=1"), (None, 2, "2B alone, k=2"), (None, 3, "2B alone, k=3"),
                          (0.1, 1, "2B + 4B veto>=0.1, k=1"), (0.3, 1, "2B + 4B veto>=0.3, k=1"),
                          (0.1, 2, "2B + 4B veto>=0.1, k=2")]:
+        if t4 not in t4s:
+            continue
         thrs, fas, recs = [], [], []
         for perm in splits:
             cal, test = [names[i] for i in perm[: len(names) // 2]], [names[i] for i in perm[len(names) // 2:]]
@@ -254,7 +268,7 @@ def cmd_budget(budget: float = 5.0, n_splits: int = 20) -> None:
         out.append(r)
         print(f"{label:24s} {thr_med:12.2f} {r['fa_test_mean']:8.1f} [{r['fa_test_range'][0]:.1f}-{r['fa_test_range'][1]:.1f}]"
               f" {r['recall_mean']:10.2f} [CI {lo:.2f}-{hi:.2f}]")
-    Path("artifacts/results/budget.json").write_text(json.dumps({"budget": budget, "n_splits": n_splits, "rows": out}, indent=2),
+    (Path("artifacts/results/budget.json") if has_veto else Path(f"artifacts/results/budget_{dense_path.stem}.json")).write_text(json.dumps({"budget": budget, "n_splits": n_splits, "rows": out}, indent=2),
                                                     encoding="utf-8")
 
 
@@ -262,11 +276,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("cmd", choices=["dense2b", "veto4b", "report", "budget"])
     ap.add_argument("--budget", type=float, default=5.0)
+    ap.add_argument("--adapter", default=None, help="dense2b: score with this LoRA adapter instead of v1")
+    ap.add_argument("--dense", type=Path, default=DENSE, help="dense2b output / budget input")
     a = ap.parse_args()
     if a.cmd == "budget":
-        cmd_budget(a.budget)
+        cmd_budget(a.budget, dense_path=a.dense)
+    elif a.cmd == "dense2b":
+        cmd_dense2b(a.adapter, a.dense)
     else:
-        {"dense2b": cmd_dense2b, "veto4b": cmd_veto4b, "report": cmd_report}[a.cmd]()
+        {"veto4b": cmd_veto4b, "report": cmd_report}[a.cmd]()
 
 
 if __name__ == "__main__":

@@ -18,9 +18,9 @@ def _env(name: str, default):
 class Settings:
     # verifier: "mock" (no GPU, for UI work), "2b" (fine-tuned Qwen3-VL-2B), "cascade" (2B + 4B veto, both 4-bit)
     model: str = field(default_factory=lambda: _env("MODEL", "2b"))
-    adapter: str = field(default_factory=lambda: _env("ADAPTER", "artifacts/models/vlm_lora"))
-    # alert policy (A4: the 2B alone at ~0.9 kept <=5 FA/h on held-out UCF normal footage; demo default is lower)
-    threshold: float = field(default_factory=lambda: _env("THRESHOLD", 0.5))
+    adapter: str = field(default_factory=lambda: _env("ADAPTER", "artifacts/models/vlm_lora_hn"))  # A5: won the 2026-10-25 budget test
+    # alert policy: with the A5 adapter, 0.30 kept held-out UCF normal footage at ~1.9 false alarms/hour (48% of thefts)
+    threshold: float = field(default_factory=lambda: _env("THRESHOLD", 0.3))
     veto_min: float = field(default_factory=lambda: _env("VETO_MIN", 0.1))
     cooldown_s: float = field(default_factory=lambda: _env("COOLDOWN_S", 10.0))
     # windows: same as the evaluated pipeline (5 s windows every 2.5 s, 8 frames at 384x288)

@@ -25,7 +25,7 @@ export default function Settings({ status, settings, setSettings, stats, toast, 
       <section className="card">
         <div className="card-head"><h2><SlidersHorizontal size={16} aria-hidden /> Detection</h2></div>
         <Field label="Alert threshold" value={thr.toFixed(2)}
-               help="An alert is raised when P(theft) reaches this value. Lower catches more thefts but raises more false alarms. On held-out UCF footage, about 0.9 kept the model under 5 false alarms per hour.">
+               help="An alert is raised when P(theft) reaches this value. Lower catches more thefts but raises more false alarms. On held-out UCF footage, 0.30 gave about 2 false alarms per hour while catching about half of real thefts.">
           <input type="range" min="0.05" max="0.95" step="0.05" value={thr} onChange={(e) => setThr(Number(e.target.value))}
                  onMouseUp={() => save({ threshold: thr }, "Threshold saved")} onKeyUp={() => save({ threshold: thr }, "Threshold saved")}
                  onTouchEnd={() => save({ threshold: thr }, "Threshold saved")} aria-label="Alert threshold" />

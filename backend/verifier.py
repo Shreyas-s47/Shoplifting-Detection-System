@@ -7,6 +7,7 @@ To plug in a better model later, add a class with the same three methods and reg
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -62,7 +63,8 @@ class VLMVerifier(Verifier):
         if cascade:
             self.veto_processor, self.veto_model, self.veto_yes, self.veto_no = load_model("Qwen/Qwen3-VL-4B-Instruct", "4bit")
         self.has_veto = cascade
-        self.name = "Qwen3-VL-2B LoRA (4-bit) + 4B veto" if cascade else "Qwen3-VL-2B LoRA (fp16)"
+        tag = {"vlm_lora": "v1", "vlm_lora_hn": "A5"}.get(Path(cfg.adapter).name, Path(cfg.adapter).name)
+        self.name = f"Qwen3-VL-2B {tag} (4-bit) + 4B veto" if cascade else f"Qwen3-VL-2B {tag} LoRA"
         self._lock = threading.Lock()  # one GPU call at a time
 
     def _p(self, processor, model, yes, no, frames) -> float:

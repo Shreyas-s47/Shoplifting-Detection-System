@@ -25,11 +25,11 @@ ADAPTER = "artifacts/models/vlm_lora"
 SIZE = (384, 288)
 
 
-def load_finetuned(base: str = "Qwen/Qwen3-VL-2B-Instruct"):
+def load_finetuned(base: str = "Qwen/Qwen3-VL-2B-Instruct", adapter: str = ADAPTER):
     from peft import PeftModel
 
     processor, model, yes, no = load_model(base, "fp16")
-    model = PeftModel.from_pretrained(model, ADAPTER).eval()
+    model = PeftModel.from_pretrained(model, adapter).eval()
     return processor, model, yes, no
 
 

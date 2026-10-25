@@ -20,6 +20,12 @@ const NAV = [
 ];
 const EMPTY_STATS = { pending: 0, theft: 0, false_alarm: 0, total: 0 };
 const STATUS_WORD = { theft: "confirmed as theft", false_alarm: "marked false alarm", pending: "sent back to review" };
+const PAGE_META = {
+  monitor: { label: "Live operations", detail: "Real-time A5 review signals from the selected camera source" },
+  review: { label: "Review queue", detail: "Inspect evidence and record the staff decision for every alert" },
+  insights: { label: "Operational insights", detail: "Track alert outcomes, review activity and system behaviour" },
+  settings: { label: "System settings", detail: "Configure the review workflow and local notification preferences" },
+};
 
 export default function App() {
   const route = useRoute();
@@ -146,6 +152,8 @@ export default function App() {
 
   const page = NAV.some((n) => n.page === route.page) ? route.page : "monitor";
   const running = status?.running;
+  const pageMeta = PAGE_META[page];
+  const modelLabel = status?.model?.includes("mock") ? "Mock verifier" : "A5 review model";
   const shared = { status, settings, setSettings, stats, alerts, points, streamKey, toast, fail, activity, flash };
 
   return (
@@ -182,8 +190,17 @@ export default function App() {
 
       <div className="main">
         <header className="topbar">
-          <h1 className="page-title">{NAV.find((n) => n.page === page).label}</h1>
+          <div className="topbar-title">
+            <span className="eyebrow">Shoplift review console</span>
+            <h1 className="page-title">{pageMeta.label}</h1>
+            <p className="page-subtitle">{pageMeta.detail}</p>
+          </div>
           <div className="topbar-right">
+            <span className={"system-pill " + (connected ? "ok" : "")}>
+              <span className="dot" aria-hidden />
+              {connected ? "API online" : "Reconnecting"}
+            </span>
+            <span className="model-pill">{modelLabel}</span>
             <span className={`live-pill ${running ? "on" : ""}`}>
               <span className="pulse" aria-hidden />
               {running ? `LIVE · ${status.source}` : "Idle"}

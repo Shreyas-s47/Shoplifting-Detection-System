@@ -34,11 +34,13 @@ export default function Monitor({ status, settings, setSettings, alerts, points,
             )}
             <span className="vf vf-tl" aria-hidden /><span className="vf vf-tr" aria-hidden />
             <span className="vf vf-bl" aria-hidden /><span className="vf vf-br" aria-hidden />
+            <span className="stage-label">Live camera feed</span>
             {running && <span className="scanline" aria-hidden />}
             {running && (
               <div className="stage-chips">
                 <span className="chip live"><span className="pulse" aria-hidden />LIVE</span>
                 <span className="chip">{status.source}</span>
+                <span className="chip model">A5 VLM</span>
               </div>
             )}
             {flash && <div className="alert-banner" role="alert"><AlertTriangle size={16} aria-hidden /> Review alert raised</div>}

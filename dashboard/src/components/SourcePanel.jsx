@@ -44,6 +44,15 @@ export default function SourcePanel({ status, settings, setSettings, toast, fail
 
   return (
     <div className="card source">
+      <div className="source-head">
+        <div>
+          <span className="eyebrow">Input control</span>
+          <h2>Camera source</h2>
+        </div>
+        <span className={"source-state " + (running ? "live" : "")}>
+          <span className="pulse" aria-hidden />{running ? "Monitoring" : "Ready"}
+        </span>
+      </div>
       <div className="segmented" role="tablist" aria-label="Video source">
         <button role="tab" aria-selected={kind === "file"} className={kind === "file" ? "on" : ""} onClick={() => setKind("file")}>
           <Film size={16} aria-hidden /> Video file

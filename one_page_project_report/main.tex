@@ -1,0 +1,98 @@
+\documentclass[9pt,a4paper]{article}
+\usepackage[margin=0.38in]{geometry}
+\usepackage{array,tabularx,graphicx,xcolor}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\definecolor{navy}{HTML}{17365D}
+\definecolor{lightblue}{HTML}{EAF2F8}
+\definecolor{linegray}{HTML}{9AA7B5}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\sectiontitle}[1]{\vspace{2pt}\noindent\colorbox{navy}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{white}\textbf{#1}}}\vspace{2pt}}
+\newcommand{\photobox}[1]{\fbox{\parbox[c][0.86in][c]{1.12in}{\centering\scriptsize\textbf{PHOTO}\\[4pt]\footnotesize #1\\[-1pt]\scriptsize Replace before print}}}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Department of Artificial Intelligence and Data Science}\\[-1pt]
+{\small S.E.A. College of Engineering \& Technology, Bengaluru}\\[3pt]
+{\Large\bfseries AI-ASSISTED CCTV SHOPLIFTING BEHAVIOUR}\\[-1pt]
+{\Large\bfseries REVIEW SYSTEM USING VISION-LANGUAGE MODELS}\\[-1pt]
+{\small Academic Year 2025--2026}
+\end{center}
+\vspace{-3pt}\hrule\vspace{4pt}
+
+\noindent
+\begin{tabularx}{\linewidth}{|Y|p{2.48in}|}
+\hline
+\textbf{Student Names and USNs}\par
+\begin{tabular}{@{}ll@{}}
+Akshay S George & (1SP23AD001)\\
+Rohit R & (1SP23AD024)\\
+Shreyas S & (1SP23AD027)\\
+Navaneeth B & (1SP23AD017)
+\end{tabular}
+\vspace{4pt}\par
+\textbf{Contact Details:} \textit{[Insert student e-mail IDs and mobile numbers if required by the department.]}\par
+\vspace{5pt}
+\textbf{Guide Name:} Dr. Dhivya Karunya S\par
+\textbf{Department:} Artificial Intelligence and Data Science
+&
+\centering
+\begin{tabular}{@{}c@{\hspace{6pt}}c@{}}
+\photobox{Akshay S George} & \photobox{Rohit R}\\[5pt]
+\photobox{Shreyas S} & \photobox{Navaneeth B}
+\end{tabular}
+\\
+\hline
+\end{tabularx}
+
+\sectiontitle{Abstract}
+\small
+This project is an AI-assisted CCTV review system that identifies short video periods for human inspection when concealment-like behaviour may be present. The active detector is a Qwen3-VL-2B vision-language model with an A5 LoRA adapter. It analyses eight frames from a five-second window and creates an alert with a review clip, thumbnail, suspicion score and short explanation. The system is a review aid; it does not identify people, use face recognition or make automatic accusations.
+
+\sectiontitle{Project Details}
+\small
+The prototype accepts a selected video file or webcam input. OpenCV and YOLO person detection supply the live stream, the A5 verifier scores overlapping windows, and FastAPI records alerts in SQLite. A React dashboard lets staff inspect the saved clip, add a note, and mark the alert as confirmed or false. The implementation includes model training, continuous-video evaluation, alert storage and a local review workflow.
+
+\vspace{2pt}
+\begin{center}
+\footnotesize
+\fbox{\parbox[c][0.34in][c]{0.97in}{\centering CCTV video\\or webcam}}
+\quad$\longrightarrow$\quad
+\fbox{\parbox[c][0.34in][c]{1.02in}{\centering 5 s video\\window}}
+\quad$\longrightarrow$\quad
+\fbox{\parbox[c][0.34in][c]{1.20in}{\centering A5 VLM\\suspicion score}}
+\quad$\longrightarrow$\quad
+\fbox{\parbox[c][0.34in][c]{1.15in}{\centering Alert clip\\and thumbnail}}
+\quad$\longrightarrow$\quad
+\fbox{\parbox[c][0.34in][c]{1.08in}{\centering Human review\\dashboard}}
+\end{center}
+
+\sectiontitle{Result}
+\begin{tabularx}{\linewidth}{|p{1.65in}|Y|}
+\hline
+\centering\fbox{\parbox[c][0.92in][c]{1.40in}{\centering\scriptsize DASHBOARD / ALERT\\SCREENSHOT\\PLACEHOLDER\\[3pt]\tiny Replace with project screenshot before print}}
+&
+\small
+\textbf{Active model:} A5 Qwen3-VL-2B LoRA adapter\\
+\textbf{Threshold:} 0.30 \quad \textbf{Cooldown:} 10 seconds\\
+\textbf{Evaluation:} 150 normal UCF-Crime videos (about 6 hours) and 25 annotated theft events.\\
+\textbf{Measured outcome:} 0.48 event recall at 1.9 false alerts per hour.\\
+\textbf{Workflow delivered:} FastAPI, React dashboard, WebSocket updates, SQLite alerts, review clips and feedback.
+\\
+\hline
+\end{tabularx}
+
+\sectiontitle{Conclusion}
+\small
+The project delivers a working CCTV review prototype with a trained VLM, real-CCTV evaluation and an operator dashboard. A5 is the best confirmed model in the current experiments because it detects more annotated events with fewer false alerts than the earlier adapter. The output remains a human-review alert. Before real-store deployment, the threshold must be calibrated on camera-specific footage and the system needs access control, retention rules and broader field evaluation.
+
+\vfill
+\begin{center}
+\scriptsize\textit{Replace the four passport photos, student contact details and dashboard screenshot before final printing.}
+\end{center}
+\end{document}

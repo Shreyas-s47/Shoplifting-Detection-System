@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Clock, Hourglass, ShieldAlert, Sparkles, Target, XCircle } from "lucide-react";
 import { fmtDuration, useCountUp } from "../api";
+import ConsoleFrame from "../components/ConsoleFrame";
 
 const BUCKETS = [[60, "minute"], [300, "5 minutes"], [900, "15 minutes"], [3600, "hour"], [86400, "day"]];
 
@@ -87,7 +88,8 @@ function Summary({ alerts, m }) {
   const since = new Date(first * 1000).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const top = m.sources[0];
   return (
-    <div className="card summary">
+    <div className="card summary console-framed frame-quiet">
+      <ConsoleFrame />
       <Sparkles size={18} aria-hidden className="summary-icon" />
       <p>
         Since <strong>{since}</strong>: <strong>{alerts.length}</strong> alert{alerts.length === 1 ? "" : "s"} from{" "}
@@ -128,7 +130,7 @@ function AlertsOverTime({ alerts }) {
     return { bars: b, unit: unitName };
   }, [alerts]);
 
-  const H = 180, P = { l: 30, r: 8, t: 10, b: 26 };
+  const H = 210, P = { l: 38, r: 16, t: 16, b: 32 };
   const maxY = Math.max(1, ...bars.map((b) => b.total));
   const yTicks = [...new Set([0, Math.ceil(maxY / 2), maxY])];
   const slot = (w - P.l - P.r) / bars.length;

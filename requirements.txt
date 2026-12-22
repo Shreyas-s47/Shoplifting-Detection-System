@@ -20,3 +20,6 @@ bitsandbytes>=0.50
 fastapi>=0.135
 uvicorn>=0.41
 python-multipart>=0.0.22
+# local WhatsApp delivery
+playwright>=1.58,<2
+imageio-ffmpeg>=0.6,<1

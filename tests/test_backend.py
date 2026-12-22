@@ -48,6 +48,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "db_path", tmp_path / "alerts.db")
     monkeypatch.setattr(settings, "alerts_dir", tmp_path)
     monkeypatch.setattr(settings, "uploads_dir", tmp_path / "uploads")
+    monkeypatch.setattr(settings, "whatsapp_dir", tmp_path / "whatsapp")
+    monkeypatch.delenv("SHOP_WHATSAPP_TO", raising=False)
     from backend.app import app, state
 
     with TestClient(app) as c:
@@ -98,3 +100,139 @@ def test_store_adds_note_column_to_old_databases(tmp_path):
     store = AlertStore(db)
     a = _alert(store)
     assert store.update(a["id"], note="checked")["note"] == "checked"
+    assert a["whatsapp_status"] is None
+
+
+def test_whatsapp_queue_recovers_without_resending_in_flight_alerts(tmp_path):
+    path = tmp_path / "alerts.db"
+    recipient = "12025550100"
+    store = AlertStore(path)
+    historical = _alert(store)
+    first = _alert(store, whatsapp_to=recipient, whatsapp_status="queued")
+    second = _alert(store, whatsapp_to=recipient, whatsapp_status="queued")
+
+    assert store.next_whatsapp_alert(recipient)["id"] == first["id"]
+    assert store.next_whatsapp_alert("12025550101") is None
+    assert store.whatsapp_progress(first["id"], "queued", "sending")["whatsapp_status"] == "sending"
+    assert store.whatsapp_progress(first["id"], "queued", "sending") is None
+
+    reopened = AlertStore(path)
+    reopened.recover_whatsapp()
+    assert reopened.get(historical["id"])["whatsapp_status"] is None
+    assert reopened.get(first["id"])["whatsapp_status"] == "uncertain"
+    assert reopened.next_whatsapp_alert(recipient)["id"] == second["id"]
+
+
+def test_store_skips_only_queued_whatsapp_alerts(tmp_path):
+    store = AlertStore(tmp_path / "alerts.db")
+    recipient = "12025550100"
+    queued = _alert(store, whatsapp_to=recipient, whatsapp_status="queued")
+    sent = _alert(store, whatsapp_to=recipient, whatsapp_status="sent")
+    plain = _alert(store)
+    assert [a["id"] for a in store.skip_queued_whatsapp()] == [queued["id"]]
+    assert store.get(queued["id"])["whatsapp_status"] == "skipped"
+    assert store.get(sent["id"])["whatsapp_status"] == "sent"
+    assert store.get(plain["id"])["whatsapp_status"] is None
+    assert store.next_whatsapp_alert(recipient) is None
+    assert store.skip_queued_whatsapp() == []
+
+
+def _delivery(tmp_path, monkeypatch, recipient="+1 202 555 0100"):
+    from backend.config import Settings
+    from backend.engine import EventBus
+    from backend.whatsapp import WhatsAppDelivery
+
+    if recipient:
+        monkeypatch.setenv("SHOP_WHATSAPP_TO", recipient)
+    else:
+        monkeypatch.delenv("SHOP_WHATSAPP_TO", raising=False)
+    cfg = Settings(whatsapp_dir=tmp_path / "whatsapp")
+    store = AlertStore(tmp_path / "alerts.db")
+    bus = EventBus()
+    events = []
+    bus.publish = events.append
+    return WhatsAppDelivery(cfg, store, bus), cfg, store, events
+
+
+def test_whatsapp_switch_persists_and_cancels_waiting_clips(tmp_path, monkeypatch):
+    from backend.whatsapp import WhatsAppDelivery
+
+    wa, cfg, store, events = _delivery(tmp_path, monkeypatch)
+    assert wa.enabled and wa.status()["enabled"] is True  # on by default once a number is configured
+    assert wa.alert_fields() == {"whatsapp_to": "12025550100", "whatsapp_status": "queued"}
+    waiting = _alert(store, **wa.alert_fields())
+
+    assert wa.set_enabled(False)["enabled"] is False
+    assert store.get(waiting["id"])["whatsapp_status"] == "skipped"
+    assert {"type": "alert_update", "alert": store.get(waiting["id"]), "whatsapp_status": "skipped"} in events
+    assert events[-1] == {"type": "whatsapp", "whatsapp": wa.status()} and wa.status()["state"] == "off"
+    assert wa.alert_fields()["whatsapp_status"] == "skipped"
+
+    reopened = WhatsAppDelivery(cfg, store, wa.bus)  # the choice survives a backend restart
+    assert reopened.enabled is False
+    assert reopened.set_enabled(True)["enabled"] is True
+    assert WhatsAppDelivery(cfg, store, wa.bus).enabled is True
+
+
+def test_whatsapp_switch_needs_a_recipient(tmp_path, monkeypatch):
+    wa, *_ = _delivery(tmp_path, monkeypatch, recipient=None)
+    assert wa.alert_fields() == {} and wa.status()["state"] == "not_configured"
+    with pytest.raises(ValueError):
+        wa.set_enabled(False)
+
+
+def test_whatsapp_thread_closes_browser_when_switched_off(tmp_path, monkeypatch):
+    import time
+
+    wa, _, store, _ = _delivery(tmp_path, monkeypatch)
+    sessions = []
+
+    def fake_session(*, headless):  # stands in for Chrome: stays open while delivery is on
+        sessions.append(headless)
+        while not wa._stop.is_set() and wa.enabled:
+            wa._stop.wait(0.01)
+        return "off" if not wa.enabled else "closed"
+
+    monkeypatch.setattr(wa, "_browser_session", fake_session)
+
+    def until(check):
+        deadline = time.monotonic() + 3
+        while not check():
+            assert time.monotonic() < deadline, wa.status()
+            time.sleep(0.01)
+
+    wa.start()
+    try:
+        until(lambda: len(sessions) == 1)
+        wa.set_enabled(False)
+        until(lambda: wa.status()["state"] == "off")
+        time.sleep(0.05)
+        assert len(sessions) == 1  # no browser while off
+        wa.request_connection()  # retry is ignored while off
+        time.sleep(0.05)
+        assert len(sessions) == 1
+        wa.set_enabled(True)
+        until(lambda: len(sessions) == 2)
+        assert sessions == [True, True]
+    finally:
+        wa.stop()
+    assert not wa._thread.is_alive()
+
+
+def test_api_whatsapp_switch(client, monkeypatch):
+    c, state = client
+    assert c.get("/api/whatsapp").json() == {"state": "not_configured", "detail": None, "enabled": True, "recipient": None}
+    assert c.patch("/api/whatsapp", json={"enabled": False}).status_code == 409
+
+    wa = state["whatsapp"]
+    monkeypatch.setattr(wa, "recipient", "12025550100")
+    off = c.patch("/api/whatsapp", json={"enabled": False}).json()
+    assert off["enabled"] is False and off["state"] == "off" and off["recipient"] == "+12025550100"
+    assert state["engine"].whatsapp_fields() == {"whatsapp_to": "12025550100", "whatsapp_status": "skipped"}
+    assert c.post("/api/whatsapp/open").status_code == 409
+    assert c.patch("/api/whatsapp", json={"enabled": "maybe"}).status_code == 422
+    assert c.patch("/api/whatsapp", json={"enabled": True}).json()["enabled"] is True
+    assert state["engine"].whatsapp_fields()["whatsapp_status"] == "queued"
+    with c.websocket_connect("/ws") as ws:
+        assert ws.receive_json()["type"] == "status"
+        assert ws.receive_json() == {"type": "whatsapp", "whatsapp": wa.status()}

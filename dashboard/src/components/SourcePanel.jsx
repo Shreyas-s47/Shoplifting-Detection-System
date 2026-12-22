@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Film, Play, Search, Square, Upload } from "lucide-react";
 import { api } from "../api";
+import ConsoleFrame from "./ConsoleFrame";
 
 /** Choose what to watch (quick demo, any video, upload, webcam), start/stop, and the alert threshold. */
 export default function SourcePanel({ status, settings, setSettings, toast, fail }) {
@@ -43,7 +44,8 @@ export default function SourcePanel({ status, settings, setSettings, toast, fail
   const saveThr = () => api.patchSettings({ threshold: thr }).then((d) => setSettings(d.settings)).catch(fail);
 
   return (
-    <div className="card source">
+    <div className="card source console-framed frame-quiet">
+      <ConsoleFrame />
       <div className="source-head">
         <div>
           <span className="eyebrow">Input control</span>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Bell, Cpu, Download, Moon, SlidersHorizontal, Sun, Trash2 } from "lucide-react";
+import { Bell, Cpu, Download, MessageCircle, Moon, SlidersHorizontal, Sun, Trash2 } from "lucide-react";
 import { api } from "../api";
 import { askNotifyPermission, beep, notifySupported } from "../notify";
 
-export default function Settings({ status, settings, setSettings, stats, toast, fail, theme, setTheme, sound, setSound, desktop, setDesktop }) {
+export default function Settings({ status, settings, setSettings, stats, toast, fail, theme, setTheme, sound, setSound, desktop, setDesktop,
+                                   whatsapp, setWhatsApp }) {
   const [thr, setThr] = useState(settings?.threshold ?? 0.5);
   const [cool, setCool] = useState(settings?.cooldown_s ?? 10);
   useEffect(() => { if (settings) { setThr(settings.threshold); setCool(settings.cooldown_s); } }, [settings]);
@@ -48,6 +49,8 @@ export default function Settings({ status, settings, setSettings, stats, toast, 
                 help={notifySupported() ? "Shows a system notification when the dashboard is in the background." : "Not supported by this browser."} />
       </section>
 
+      <WhatsAppSettings whatsapp={whatsapp} setWhatsApp={setWhatsApp} fail={fail} />
+
       <section className="card">
         <div className="card-head"><h2>{theme === "dark" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />} Appearance</h2></div>
         <div className="segmented" role="radiogroup" aria-label="Theme">
@@ -78,6 +81,51 @@ export default function Settings({ status, settings, setSettings, stats, toast, 
         </dl>
       </section>
     </div>
+  );
+}
+
+const WHATSAPP_STATUS = {
+  not_configured: "Not set up. Set SHOP_WHATSAPP_TO (or artifacts/whatsapp/recipient.txt) on the backend and restart it.",
+  off: "Off. New alerts stay in the dashboard and are not sent.",
+  opening: "Connecting to WhatsApp in the background…",
+  link_required: "Link your WhatsApp account to send queued review clips.",
+  pairing: "On your phone, open WhatsApp → Linked devices → Link a device, then scan the QR in Chrome.",
+  linked: "Account linked. New review clips send in the background.",
+  closed: "WhatsApp disconnected. Retry to resume delivery.",
+};
+
+const WHATSAPP_ACTION = {
+  link_required: "Show sign-in QR",
+  closed: "Retry connection",
+  error: "Retry connection",
+};
+
+function WhatsAppSettings({ whatsapp, setWhatsApp, fail }) {
+  const [busy, setBusy] = useState(false);
+  const configured = Boolean(whatsapp?.recipient);
+  const enabled = configured && whatsapp.enabled;
+  const toggle = (on) => {
+    if (busy) return;
+    setBusy(true);
+    Promise.resolve(setWhatsApp(on)).finally(() => setBusy(false));
+  };
+
+  return (
+    <section className="card">
+      <div className="card-head"><h2><MessageCircle size={16} aria-hidden /> WhatsApp alerts</h2></div>
+      <Toggle label="Send review clips to WhatsApp" checked={enabled} disabled={!configured || busy} onChange={toggle}
+              help={configured
+                ? <>Each new alert is sent to <strong className="mono">{whatsapp.recipient}</strong>. Turning this off cancels clips still waiting to send; alerts keep appearing here.</>
+                : "Needs a recipient number on the backend first."} />
+      <p className="muted small" aria-live="polite">
+        {whatsapp ? (whatsapp.detail || WHATSAPP_STATUS[whatsapp.state]) : "Checking WhatsApp connection…"}
+      </p>
+      {enabled && WHATSAPP_ACTION[whatsapp.state] && (
+        <button className="btn" onClick={() => api.openWhatsApp().catch(fail)}>
+          {WHATSAPP_ACTION[whatsapp.state]}
+        </button>
+      )}
+    </section>
   );
 }
 

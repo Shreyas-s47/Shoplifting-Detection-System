@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { fmtTime } from "../api";
 
-const H = 170;
-const PAD = { l: 34, r: 12, t: 12, b: 24 };
+const H = 210;
+const PAD = { l: 40, r: 22, t: 20, b: 32 };
 const SPAN = 120; // seconds of history shown
 
 /** P(theft) per scored window over the last SPAN seconds, with the alert threshold and alert markers. */
@@ -41,7 +41,7 @@ export default function ScoreChart({ points, alerts, threshold }) {
   return (
     <div className="card chart-card">
       <div className="card-head">
-        <h2>P(theft) per 5-second window</h2>
+        <h2>Theft probability</h2>
         <span className="muted small">last {SPAN} s of video</span>
       </div>
       <div ref={wrap} className="chart-wrap">

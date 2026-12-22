@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BarChart3, Bell, BellOff, Camera, Command, Download, Keyboard, ListChecks, Moon, MonitorPlay, Play,
-  Settings as Cog, ShieldAlert, Square, Sun,
+  BarChart3, Bell, BellOff, Camera, Command, Download, Keyboard, ListChecks, MessageCircle, MessageCircleOff, Moon,
+  MonitorPlay, Play, Settings as Cog, ShieldAlert, Square, Sun,
 } from "lucide-react";
 import CommandPalette from "./components/CommandPalette";
+import ReviewAttention from "./components/ReviewAttention";
 import Toasts from "./components/Toasts";
 import Monitor from "./pages/Monitor";
 import Review from "./pages/Review";
@@ -19,6 +20,8 @@ const NAV = [
   { page: "settings", label: "Settings", icon: Cog },
 ];
 const EMPTY_STATS = { pending: 0, theft: 0, false_alarm: 0, total: 0 };
+const REVIEW_THEME_STEP_MS = 250;
+const REVIEW_THEME_STEPS = 16;
 const STATUS_WORD = { theft: "confirmed as theft", false_alarm: "marked false alarm", pending: "sent back to review" };
 const PAGE_META = {
   monitor: { label: "Live operations", detail: "Real-time A5 review signals from the selected camera source" },
@@ -37,9 +40,11 @@ export default function App() {
   const [streamKey, setStreamKey] = useState(0);
   const [toasts, setToasts] = useState([]);
   const [activity, setActivity] = useState([]);
-  const [flash, setFlash] = useState(false);
+  const [attention, setAttention] = useState(null);
+  const [reduceMotion, setReduceMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [palette, setPalette] = useState(false);
   const [demos, setDemos] = useState([]);
+  const [whatsapp, setWhatsapp] = useState(null); // delivery switch + connection, pushed by the backend
   // first visit follows the OS theme; a choice made in the app is remembered
   const [theme, setTheme] = usePref("theme", window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark");
   const [sound, setSound] = usePref("sound", true);
@@ -48,10 +53,33 @@ export default function App() {
   prefs.current = { sound, desktop };
   const known = useRef({}); // last seen review status per alert, to log decisions once
 
+  const alternateTheme = attention && attention.phase % 2 === 0 && !reduceMotion;
+  const displayedTheme = alternateTheme ? (theme === "dark" ? "light" : "dark") : theme;
+
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#070a12" : "#eef2f8");
-  }, [theme]);
+    document.documentElement.dataset.theme = displayedTheme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", displayedTheme === "dark" ? "#091f1c" : "#ccf3e6");
+  }, [displayedTheme]);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setReduceMotion(preference.matches);
+    preference.addEventListener("change", updatePreference);
+    updatePreference();
+    return () => preference.removeEventListener("change", updatePreference);
+  }, []);
+
+  useEffect(() => {
+    if (!attention) return;
+    const timeout = setTimeout(() => {
+      setAttention((current) => {
+        if (current !== attention) return current;
+        const phase = attention.phase + 1;
+        return phase === REVIEW_THEME_STEPS ? null : { ...attention, phase };
+      });
+    }, REVIEW_THEME_STEP_MS);
+    return () => clearTimeout(timeout);
+  }, [attention]);
 
   const toast = useCallback((t) => {
     const id = Math.random().toString(36).slice(2);
@@ -62,6 +90,13 @@ export default function App() {
   const dismiss = (id) => setToasts((list) => list.filter((x) => x.id !== id));
   const fail = useCallback((e) => toast({ kind: "error", title: "Something went wrong", body: String(e.message || e) }), [toast]);
   const log = (kind, text) => setActivity((list) => [{ id: Math.random().toString(36).slice(2), t: Date.now() / 1000, kind, text }, ...list].slice(0, 40));
+
+  const setWhatsAppEnabled = useCallback((enabled) => api.setWhatsApp(enabled).then((w) => {
+    setWhatsapp(w);
+    toast(enabled
+      ? { kind: "info", title: "WhatsApp alerts on", body: `New review clips will be sent to ${w.recipient}.` }
+      : { kind: "info", title: "WhatsApp alerts off", body: "New alerts stay in the dashboard. Clips waiting to send were cancelled." });
+  }).catch(fail), [toast, fail]);
 
   const refreshStats = () => api.status().then((d) => { setStats(d.stats); setSettings(d.settings); }).catch(() => {});
 
@@ -75,9 +110,10 @@ export default function App() {
   const connected = useEvents((ev) => {
     if (ev.type === "status") {
       setStatus((prev) => {
-        if (ev.status.running && (!prev || !prev.running || prev.source !== ev.status.source)) {
+        if (ev.status.running && ev.status.started !== prev?.started) {
           setPoints([]);
           setStreamKey((k) => k + 1);
+          setAttention(null);
           log("run", `Started ${ev.status.source}`);
         } else if (prev?.running && !ev.status.running) {
           log("stop", `Stopped ${prev.source}`);
@@ -86,6 +122,9 @@ export default function App() {
       });
     } else if (ev.type === "score") {
       setPoints((p) => [...p.slice(-400), { t: ev.t, p: ev.p }]);
+      setStatus((prev) => prev && prev.started === ev.started
+        ? { ...prev, last_p: ev.p, last_veto: ev.veto, last_score_t: ev.t }
+        : prev);
     } else if (ev.type === "alert" || ev.type === "alert_update") {
       const a = ev.alert;
       setAlerts((list) => {
@@ -96,11 +135,14 @@ export default function App() {
         return next;
       });
       refreshStats();
+      if (ev.whatsapp_status === "sent") {
+        toast({ kind: "info", title: "WhatsApp alert sent", body: `Review clip for alert #${a.id}`,
+                action: { label: "Review", run: () => go("review", a.id) } });
+      }
       if (ev.type === "alert") {
         known.current[a.id] = a.status;
         log("alert", `Alert #${a.id} · P(theft) ${a.score.toFixed(2)} · ${a.source} at ${Math.round(a.video_time)} s`);
-        setFlash(true);
-        setTimeout(() => setFlash(false), 4000);
+        setAttention((current) => current ?? { alertId: a.id, phase: 0 });
         if (prefs.current.sound) beep();
         if (prefs.current.desktop && document.hidden) desktopNotify(a, () => go("review", a.id));
         toast({ kind: "alert", title: "New review alert", ms: 8000,
@@ -110,6 +152,8 @@ export default function App() {
         known.current[a.id] = a.status;
         log(a.status === "theft" ? "theft" : a.status === "false_alarm" ? "false" : "undo", `Alert #${a.id} ${STATUS_WORD[a.status]}`);
       }
+    } else if (ev.type === "whatsapp") {
+      setWhatsapp(ev.whatsapp);
     } else if (ev.type === "cleared") {
       setAlerts([]);
       setStats(EMPTY_STATS);
@@ -145,15 +189,19 @@ export default function App() {
       keywords: "appearance mode", run: () => setTheme(theme === "dark" ? "light" : "dark") },
     { id: "sound", group: "Preferences", label: sound ? "Mute alert sound" : "Turn alert sound on", icon: sound ? BellOff : Bell,
       run: () => setSound(!sound) },
+    ...(whatsapp?.recipient ? [{ id: "whatsapp", group: "Preferences", icon: whatsapp.enabled ? MessageCircleOff : MessageCircle,
+                                 label: whatsapp.enabled ? "Turn WhatsApp alerts off" : "Turn WhatsApp alerts on",
+                                 keywords: "whatsapp phone message send clip", run: () => setWhatsAppEnabled(!whatsapp.enabled) }] : []),
     { id: "csv", group: "Data", label: "Export incident log (CSV)", icon: Download, keywords: "download report",
       run: () => { window.location.href = api.csvUrl; } },
     { id: "keys", group: "Help", label: "Keyboard shortcuts", icon: Keyboard, hint: "on Review: ?", run: () => go("review") },
-  ], [demos, firstPending?.id, status?.running, theme, sound]);
+  ], [demos, firstPending?.id, status?.running, theme, sound, whatsapp?.recipient, whatsapp?.enabled, setWhatsAppEnabled]);
 
   const page = NAV.some((n) => n.page === route.page) ? route.page : "monitor";
   const running = status?.running;
   const pageMeta = PAGE_META[page];
   const modelLabel = status?.model?.includes("mock") ? "Mock verifier" : "A5 review model";
+  const flash = attention != null;
   const shared = { status, settings, setSettings, stats, alerts, points, streamKey, toast, fail, activity, flash };
 
   return (
@@ -163,7 +211,7 @@ export default function App() {
         <div className="brand">
           <span className="brand-mark" aria-hidden><ShieldAlert size={20} /></span>
           <div>
-            <div className="brand-name">Shoplift Review</div>
+            <div className="brand-name">Shoplift<span>Review <em>// AI SEC</em></span></div>
             <div className="brand-sub">AI flags · staff decide</div>
           </div>
         </div>
@@ -179,6 +227,11 @@ export default function App() {
             </a>
           ))}
         </nav>
+        <div className="sidebar-telemetry" aria-hidden="true">
+          <span>SYS / OBSERVATION</span>
+          <div className="telemetry-map"><i /><i /><i /><i /><b>SR — 01</b></div>
+          <span>LOCAL INFERENCE<br />HUMAN VERIFIED DECISIONS</span>
+        </div>
         <div className="sidebar-foot">
           <div className="model-line">
             <span className={`dot ${connected ? "ok" : ""}`} aria-hidden />
@@ -191,7 +244,6 @@ export default function App() {
       <div className="main">
         <header className="topbar">
           <div className="topbar-title">
-            <span className="eyebrow">Shoplift review console</span>
             <h1 className="page-title">{pageMeta.label}</h1>
             <p className="page-subtitle">{pageMeta.detail}</p>
           </div>
@@ -201,6 +253,7 @@ export default function App() {
               {connected ? "API online" : "Reconnecting"}
             </span>
             <span className="model-pill">{modelLabel}</span>
+            <WhatsAppPill whatsapp={whatsapp} />
             <span className={`live-pill ${running ? "on" : ""}`}>
               <span className="pulse" aria-hidden />
               {running ? `LIVE · ${status.source}` : "Idle"}
@@ -225,7 +278,7 @@ export default function App() {
             {page === "insights" && <Insights {...shared} />}
             {page === "settings" && (
               <Settings {...shared} theme={theme} setTheme={setTheme} sound={sound} setSound={setSound}
-                        desktop={desktop} setDesktop={setDesktop} />
+                        desktop={desktop} setDesktop={setDesktop} whatsapp={whatsapp} setWhatsApp={setWhatsAppEnabled} />
             )}
           </div>
         </main>
@@ -245,6 +298,23 @@ export default function App() {
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} actions={actions} />
       <Toasts toasts={toasts} dismiss={dismiss} />
+      {attention && <ReviewAttention key={attention.alertId} />}
     </div>
+  );
+}
+
+/** Top-bar summary of WhatsApp delivery; opens Settings, where it is switched on or off. Hidden until a number is set up. */
+function WhatsAppPill({ whatsapp }) {
+  if (!whatsapp?.recipient) return null;
+  const { enabled, state } = whatsapp;
+  const tone = !enabled ? "off" : state === "linked" ? "ok" : state === "error" || state === "closed" || state === "link_required" ? "warn" : "";
+  const word = !enabled ? "off" : state === "linked" ? "on" : state === "link_required" || state === "pairing" ? "needs link"
+    : state === "error" || state === "closed" ? "disconnected" : "connecting";
+  const Icon = enabled ? MessageCircle : MessageCircleOff;
+  return (
+    <a className={`system-pill wa-pill ${tone}`} href="#/settings" title="WhatsApp alert settings"
+       aria-label={`WhatsApp alerts ${word}. Open settings.`}>
+      <Icon size={14} aria-hidden /> WhatsApp {word}
+    </a>
   );
 }

@@ -36,7 +36,10 @@ class AlertStore:
             cols = {r[1] for r in self._db.execute("PRAGMA table_info(alerts)")}
             if "note" not in cols:  # databases created before staff notes existed
                 self._db.execute("ALTER TABLE alerts ADD COLUMN note TEXT")
-                self._db.commit()
+            for column in ("whatsapp_to", "whatsapp_status", "whatsapp_error"):
+                if column not in cols:
+                    self._db.execute(f"ALTER TABLE alerts ADD COLUMN {column} TEXT")
+            self._db.commit()
 
     def add(self, **row) -> dict:
         row.setdefault("created", time.time())
@@ -68,6 +71,40 @@ class AlertStore:
         s.update({k: v for k, v in rows})
         s["total"] = sum(s.values())
         return s
+
+    def next_whatsapp_alert(self, recipient: str) -> dict | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT * FROM alerts WHERE whatsapp_to = ? AND whatsapp_status = 'queued' ORDER BY id LIMIT 1",
+                (recipient,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def whatsapp_progress(self, alert_id: int, before: str, after: str, error: str | None = None) -> dict | None:
+        with self._lock, self._db:
+            cursor = self._db.execute(
+                "UPDATE alerts SET whatsapp_status = ?, whatsapp_error = ? WHERE id = ? AND whatsapp_status = ?",
+                (after, error, alert_id, before),
+            )
+            return self.get(alert_id) if cursor.rowcount else None
+
+    def skip_queued_whatsapp(self) -> list[dict]:
+        """Mark every clip still waiting for WhatsApp as not sent; return the changed alerts."""
+        with self._lock, self._db:
+            ids = [r[0] for r in self._db.execute("SELECT id FROM alerts WHERE whatsapp_status = 'queued' ORDER BY id")]
+            if ids:
+                self._db.execute(
+                    f"UPDATE alerts SET whatsapp_status = 'skipped', whatsapp_error = NULL "
+                    f"WHERE whatsapp_status = 'queued' AND id IN ({','.join('?' * len(ids))})", ids,
+                )
+            return [self.get(i) for i in ids]
+
+    def recover_whatsapp(self) -> None:
+        with self._lock, self._db:
+            self._db.execute(
+                "UPDATE alerts SET whatsapp_status = 'uncertain', whatsapp_error = ? WHERE whatsapp_status = 'sending'",
+                ("The app stopped while sending. Check the WhatsApp chat before sending again.",),
+            )
 
     def clear(self) -> None:
         with self._lock:

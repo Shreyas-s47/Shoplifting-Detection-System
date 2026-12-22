@@ -1,11 +1,21 @@
 import { useState } from "react";
 import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, MessageSquare, RotateCcw, Sparkles, X, XCircle } from "lucide-react";
 import { api, fmtClock, fmtTime } from "../api";
+import ConsoleFrame from "./ConsoleFrame";
 
 const STATUS = {
   pending: { label: "Needs review", cls: "pending", icon: AlertTriangle },
   theft: { label: "Confirmed theft", cls: "theft", icon: CheckCircle2 },
   false_alarm: { label: "False alarm", cls: "false_alarm", icon: XCircle },
+};
+
+const WHATSAPP_STATUS = {
+  queued: "Queued for WhatsApp",
+  sending: "Sending to WhatsApp…",
+  sent: "Sent to WhatsApp",
+  failed: "WhatsApp send failed",
+  uncertain: "Check the WhatsApp chat",
+  skipped: "Not sent to WhatsApp · alerts were off",
 };
 
 export default function AlertDetail({ alert: a, decide, noteRef, fail, position, prev, next }) {
@@ -18,7 +28,8 @@ export default function AlertDetail({ alert: a, decide, noteRef, fail, position,
   const s = STATUS[a.status];
 
   return (
-    <article className="card detail">
+    <article className="card detail console-framed evidence-frame">
+      <ConsoleFrame />
       <header className="detail-head">
         <div>
           <span className={`pill ${s.cls}`}><s.icon size={13} aria-hidden />{s.label}</span>
@@ -34,6 +45,11 @@ export default function AlertDetail({ alert: a, decide, noteRef, fail, position,
       </header>
 
       <video className="clip" src={`/media/${a.clip}`} poster={`/media/${a.thumb}`} controls autoPlay loop muted playsInline />
+      {a.whatsapp_status && (
+        <p className="muted small" aria-live="polite">
+          {WHATSAPP_STATUS[a.whatsapp_status]}{a.whatsapp_error && ` · ${a.whatsapp_error}`}
+        </p>
+      )}
 
       <div className="score-row">
         <ScoreMeter label="P(theft)" value={a.score} />

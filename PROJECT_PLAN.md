@@ -35,7 +35,7 @@ All numbers below are measured. Unless stated otherwise, they come from the **UC
 
 Offline demo: `python -m vlm.demo VIDEO --thresh 0.25` writes `artifacts/demo/*.mp4` with a P(theft) bar. Unseen clip shoplifting-3 peaks at 0.37, so it is missed at 0.5; unseen normal-12 peaks at 0.01.
 
-Resolved earlier issues: the threshold is now chosen on validation data only, early stopping is in place, and `input_dim` is fixed. `FINAL_PROJECT_REPORT.md` is a draft with unreal claims. **Ignore it.**
+Resolved earlier issues: the threshold is now chosen on validation data only, early stopping is in place, and `input_dim` is fixed. `FINAL_PROJECT_REPORT.md` was revised on 2026-10-25 to match the implemented A5 VLM review system and its measured results.
 
 ---
 
@@ -418,14 +418,14 @@ tests/
 | 2 Perception | Partly done | 2026-10-14 | YOLOv8n-Pose + ByteTrack in use; pose-model benchmark skipped |
 | 3 Behaviour models | Stopped | 2026-10-14 | pose models and autoencoder do not transfer to real footage |
 | 4 VLM tier | Done | 2026-10-16 | zero-shot 2B/4B, fast probe (failed), cascade, LoRA fine-tune (best, 0.763) |
-| A False-alarm reduction | In progress | 2026-10-22 | A1–A4 done (4B veto kept); A5 (Kaggle) next |
+| A False-alarm reduction | In progress | 2026-10-25 | A1–A5 done; A5 is live. V3 completed, but its final checkpoint needs the same alert-budget evaluation before it can replace A5. |
 | B Live system | In progress | 2026-10-22 | B6 v1 done (backend/), B7–B8 next |
 | C Product + write-up | In progress | 2026-10-22 | C9 dashboard done; C10–C11 next |
 
 ## 16. Decision log
 
 - 2026-10-14: Friend's Modules 3–4 merged into the main repo.
-- 2026-10-14: `FINAL_PROJECT_REPORT.md` declared non-authoritative; ignore it.
+- 2026-10-25: `FINAL_PROJECT_REPORT.md` was rewritten to remove unsupported pose-only, CPU/INT8 and accuracy claims and to document the implemented A5 VLM review system, its measured limitations and the pending A5-versus-v3 evaluation.
 - 2026-10-14: Logistic/RF baseline beats the GRU on the current split, so model complexity is treated as unproven until Phase 0 CV.
 - 2026-10-14: Architecture changed from pose-only GRU to a 3-tier cascade (pose + hand-region visual + anomaly, gated VLM verifier).
 - 2026-10-14: MNNIT is a byte-identical copy of the Kaggle set; Kaggle manifest had 3 duplicate clips, now grouped by MD5 in splits. Honest single-split baseline (test, val-chosen threshold): logistic ROC-AUC 0.80, GRU 0.77, LSTM 0.77.
@@ -459,7 +459,7 @@ tests/
 - 2026-10-24: v2 training set (`kaggle_jobs/build_v2_manifest.py`): theft events picked by hand from UCA sentences for 20 of the 29 training videos (9 excluded: theft not clearly described); 736 windows = 91 UCA theft + 71 same-video normal + 155 staged (79 theft) + 269 hard negatives + 150 easy normals; test sets unchanged; assertions guard against train/test overlap. v2 Kaggle job (`kaggle_jobs/v2_train/train_v2.py`) trains in parallel A = new data with v1 input (8 frames 384x288) and B = new data + 16 frames 256x192 + 4 person close-ups 256x256 + LoRA on the vision blocks (96 modules). Smoke test passed; full run started.
 
 - 2026-10-25: v1 vs A5 budget test (both scored on Kaggle with the same code, `kaggle_jobs/eval_budget/eval_budget.py`; 6.0 h UCF normal footage + 25 theft events; threshold chosen on half the normal videos, 20 splits). At <= 5 false alarms/hour: v1 event recall 0.33 [0.20-0.56] at 4.8 FA/h (thr 0.89); A5 0.48 [0.28-0.68] at 1.9 FA/h (thr 0.30, the lowest the test allows). A5 is better on both axes, so the live system now uses the A5 adapter with a default threshold of 0.30. (v1 scored 0.43 on the laptop earlier; the laptop seeks each frame, the Kaggle job decodes front to back, which shifts scores slightly, hence both models were re-scored with one code path.) The first Kaggle attempt was lost (ERROR, no outputs, most likely the 5 h watchdog killing a job slowed by per-frame seeking in hour-long videos); fixed with sequential decoding, one process per GPU, saves after every video and a non-killing watchdog.
-- 2026-10-25: v3 training started on Kaggle (`kaggle_jobs/v3_train/train_v3.py`): A5 recipe (368 windows + 269 hard negatives) plus 74 real-CCTV shop robbery/burglary positives from UCA-annotated UCF training videos (`kaggle_jobs/build_v3_extra.py`).
+- 2026-10-25: v3 training completed on Kaggle (`kaggle_jobs/v3_train/train_v3.py`): 711 windows = 368 A5-source windows + 269 hard negatives from UCF training-normal videos + 74 real-CCTV robbery/burglary positives from UCA-annotated UCF training videos. The final two-epoch checkpoint is stored locally as `artifacts/models/vlm_lora_v3/`, with metrics in `artifacts/results/v3_train.json`. On the small UCF window test it ranked lower than A5 (ROC-AUC 0.644 vs 0.749; PR-AUC 0.457 vs 0.566). Its scores also shifted strongly downward, so the 0.5 operating point is not comparable without recalibration. Keep A5 live; run the same 6 h normal-footage / 25-event alert-budget evaluation before any switch.
 
 ---
 

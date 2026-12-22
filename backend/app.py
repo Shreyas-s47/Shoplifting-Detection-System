@@ -26,6 +26,7 @@ from backend.config import settings
 from backend.engine import Engine, EventBus, list_videos
 from backend.store import AlertStore
 from backend.verifier import make_verifier
+from backend.whatsapp import WhatsAppDelivery
 
 DIST = Path("dashboard/dist")
 state: dict = {}
@@ -38,12 +39,18 @@ async def lifespan(app: FastAPI):
     bus = EventBus()
     bus.bind(asyncio.get_running_loop())
     store = AlertStore(settings.db_path)
+    whatsapp = WhatsAppDelivery(settings, store, bus)
     print(f"loading verifier: {settings.model} ...", flush=True)
     verifier = make_verifier(settings)
     print(f"verifier ready: {verifier.name}", flush=True)
-    state.update(bus=bus, store=store, engine=Engine(settings, verifier, store, bus))
-    yield
-    state["engine"].stop()
+    engine = Engine(settings, verifier, store, bus, whatsapp.alert_fields)
+    state.update(bus=bus, store=store, engine=engine, whatsapp=whatsapp)
+    whatsapp.start()
+    try:
+        yield
+    finally:
+        engine.close()
+        whatsapp.stop()
 
 
 app = FastAPI(title="Shoplifting review system", lifespan=lifespan)
@@ -61,6 +68,10 @@ class ReviewRequest(BaseModel):
 
 class NoteRequest(BaseModel):
     note: str
+
+
+class WhatsAppPatch(BaseModel):
+    enabled: bool
 
 
 class SettingsPatch(BaseModel):
@@ -91,6 +102,31 @@ def patch_settings(p: SettingsPatch):
 @app.get("/api/scores")
 def scores():
     return list(state["engine"].scores)
+
+
+@app.get("/api/whatsapp")
+def whatsapp_status():
+    return state["whatsapp"].status()
+
+
+@app.patch("/api/whatsapp")
+def set_whatsapp(p: WhatsAppPatch):
+    """Switch delivery of review clips to WhatsApp on or off (kept across restarts)."""
+    try:
+        return state["whatsapp"].set_enabled(p.enabled)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@app.post("/api/whatsapp/open")
+def open_whatsapp():
+    whatsapp = state["whatsapp"]
+    if not whatsapp.recipient:
+        raise HTTPException(409, "Configure a WhatsApp recipient and restart the backend.")
+    if not whatsapp.enabled:
+        raise HTTPException(409, "WhatsApp alerts are off. Turn them on first.")
+    whatsapp.request_connection()
+    return whatsapp.status()
 
 
 @app.get("/api/videos")
@@ -185,7 +221,7 @@ def clear_alerts():
 
 @app.get("/api/stream")
 async def stream():
-    """MJPEG live view with person boxes and the P(theft) bar."""
+    """MJPEG live view with person, item, and review overlays."""
 
     async def frames():
         last = None
@@ -205,6 +241,7 @@ async def ws(sock: WebSocket):
     q = state["bus"].subscribe()
     try:
         await sock.send_json({"type": "status", "status": state["engine"].status})
+        await sock.send_json({"type": "whatsapp", "whatsapp": state["whatsapp"].status()})
         while True:
             await sock.send_json(await q.get())
     except (WebSocketDisconnect, RuntimeError):

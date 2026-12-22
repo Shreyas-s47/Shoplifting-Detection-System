@@ -25,7 +25,7 @@ The earlier dual-pose proposal (YOLOv8-Pose plus BlazePose) is revised to a sing
 | Behaviour model | Baseline then GRU/LSTM | Score a short movement sequence as normal or suspicious. |
 | Alert policy | Smoothing, consecutive positives, cooldown | Control false alerts and create clips for review. |
 
-The project does not claim hand-object detection. It models hand-to-shelf and hand-to-body interactions; detecting bags or objects would require separately labelled object data.
+The pose pipeline models hand-to-shelf and hand-to-body interactions. The live preview uses a separate object detector to label common visible objects.
 
 ## Dataset policy
 
@@ -116,11 +116,15 @@ See `PROJECT_PLAN.md` for the full project plan (architecture, datasets, storage
 ### Module 5 — Live review system: backend + dashboard (done)
 
 - `backend/` (FastAPI): plays a video file in real time or reads the webcam, checks the last 5 s every 2.5 s with the
-  fine-tuned Qwen3-VL-2B verifier, raises alerts (threshold + cooldown), saves a 5 s clip and thumbnail, asks the model
+  A5 fine-tuned Qwen3-VL-2B verifier, raises alerts (threshold + cooldown), saves a 5 s clip and thumbnail, asks the model
   for a one-line description, and stores everything in SQLite. Live view (MJPEG) and events (WebSocket).
-- `dashboard/` (React + Vite): source picker (video file, upload or webcam), live view with person boxes and the
-  P(theft) bar, P(theft) timeline, alert threshold slider, and a review queue where staff mark *Confirm theft* or
-  *False alarm*.
+- `dashboard/` (React + Vite): full-width live view with a full-screen control, normal activity and suspected theft
+  scores for each checked window, an alert timeline and threshold slider, and a review queue where staff mark
+  *Confirm theft* or *False alarm*. Scores are model estimates for the scene.
+- An alert outlines the scene in red. A person's box also turns red during the alert when that track was the sole
+  visible person in the scored window and is still alone in view. Amber boxes show common objects such as backpacks,
+  handbags, and bottles with their detection scores. The item detector uses YOLOv8n COCO weights, which download on
+  first use, and runs independently of alert scoring.
 - The verifier is swappable (`backend/verifier.py`: `mock`, `2b`, `cascade`), so a better model can be dropped in later.
 - Measured on UCF Shoplifting005 with the 2B: alert at 30 s for a theft labelled 24–31 s, normal parts scored ≤ 0.18,
   ~650 ms per check on the RTX 4050, no windows skipped.
@@ -136,8 +140,20 @@ Install once: `python -m pip install -r requirements.txt`
   UI without a GPU, `--model cascade` for the experimental 2B + 4B veto) and open http://127.0.0.1:8000.
 - Dashboard development with hot reload: `python -m backend.app` in one terminal, `cd dashboard && npm run dev` in
   another, then open http://127.0.0.1:5173.
-- Needs the LoRA adapter in `artifacts/models/vlm_lora/` (not in git; backed up in the private Kaggle dataset
-  `shreyas87/shoplift-a5`) and the Qwen3-VL-2B weights in the Hugging Face cache (`HF_HOME=D:/ml-cache/huggingface`).
+- Uses the A5 LoRA adapter in `artifacts/models/vlm_lora_hn/` with a default threshold of `0.30`. The adapter is not
+  committed to git and is backed up in the private Kaggle dataset `shreyas87/shoplift-a5`; the Qwen3-VL-2B base weights
+  must be in the Hugging Face cache (`HF_HOME=D:/ml-cache/huggingface`). The v3 adapter is retained only for evaluation
+  in `artifacts/models/vlm_lora_v3/`; it is not selected by the live configuration.
+
+**WhatsApp review clips:**
+
+- Use Google Chrome and install the dependencies from `requirements.txt`. Set `SHOP_WHATSAPP_TO` to the recipient's international phone number, or put that number on one line in `artifacts/whatsapp/recipient.txt`.
+- Start the backend and check **Settings → WhatsApp alerts**. If linking is required, select **Show sign-in QR** and scan it from **Linked devices → Link a device** on your phone. The Chrome window closes after linking, and the saved session resumes in the background.
+- New alerts queue an MP4 review clip and its alert number for WhatsApp. Keep the backend running for delivery. The dashboard shows a confirmation when a clip is sent, and each alert keeps its delivery status on the Review page.
+- Switch delivery on or off with **Settings → WhatsApp alerts → Send review clips to WhatsApp**, or from the command palette
+  (Ctrl K). The top bar shows whether delivery is on. While it is off, Chrome is closed, new alerts are still raised in the
+  dashboard but marked *Not sent to WhatsApp*, and clips that were waiting to send are cancelled rather than sent later.
+  The choice is kept in `artifacts/whatsapp/enabled.json` across restarts; delivery is on by default.
 
 **Pose pipeline (earlier modules):**
 
@@ -161,4 +177,4 @@ All commands above read `configs/default.yaml` by default (target FPS, resize, d
 
 
 #DataSet we have currently 
-https://www.kaggle.com/datasets/kipshidze/shoplifting-video-dataset 
+https://www.kaggle.com/datasets/kipshidze/shoplifting-video-dataset

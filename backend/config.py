@@ -32,10 +32,12 @@ class Settings:
     explain: bool = field(default_factory=lambda: _env("EXPLAIN", True))
     require_person: bool = field(default_factory=lambda: _env("REQUIRE_PERSON", True))
     pose_model: str = "yolov8n-pose.pt"
+    item_model: str = field(default_factory=lambda: _env("ITEM_MODEL", "yolov8n.pt"))
     # storage
     alerts_dir: Path = Path("artifacts/alerts")
     uploads_dir: Path = Path("artifacts/uploads")
     db_path: Path = Path("artifacts/alerts/alerts.db")
+    whatsapp_dir: Path = Path("artifacts/whatsapp")
     # quick picks on the Monitor page (label, path, expected): checked with the 2B model
     demo_videos: tuple[tuple[str, str, str], ...] = (
         ("Real CCTV: theft", "data/external/ucf_shoplifting/Shoplifting005_x264.mp4", "theft"),
@@ -45,6 +47,13 @@ class Settings:
     )
     video_dirs: tuple[str, ...] = ("data/external/ucf_shoplifting", "data/shoplifting", "data/normal",
                                    "data/external/ucf_normal", "artifacts/uploads")
+
+    def whatsapp_recipient(self) -> str | None:
+        value = os.getenv("SHOP_WHATSAPP_TO")
+        local = self.whatsapp_dir / "recipient.txt"
+        if value is None and local.is_file():
+            value = local.read_text(encoding="utf-8")
+        return (value or "").strip() or None
 
 
 settings = Settings()

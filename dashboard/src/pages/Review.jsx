@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Download, Inbox, Keyboard, Search } from "lucide-react";
 import AlertDetail from "../components/AlertDetail";
+import ConsoleFrame from "../components/ConsoleFrame";
 import { StatusDot } from "./Monitor";
 import { api, fmtAgo, fmtTime, go } from "../api";
 
@@ -67,7 +68,8 @@ export default function Review({ alerts, stats, selectedId, fail }) {
 
   return (
     <div className={`review ${selected ? "has-selection" : ""}`}>
-      <section className="card review-list" aria-label="Alert list">
+      <section className="card review-list console-framed frame-quiet" aria-label="Alert list">
+        <ConsoleFrame />
         <div className="segmented small" role="tablist" aria-label="Filter alerts">
           {FILTERS.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>

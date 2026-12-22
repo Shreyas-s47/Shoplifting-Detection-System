@@ -26,6 +26,9 @@ export const api = {
   note: (id, note) => call("POST", `/api/alerts/${id}/note`, { note }),
   clearAlerts: () => call("DELETE", "/api/alerts"),
   patchSettings: (body) => call("PATCH", "/api/settings", body),
+  whatsappStatus: () => call("GET", "/api/whatsapp"),
+  setWhatsApp: (enabled) => call("PATCH", "/api/whatsapp", { enabled }),
+  openWhatsApp: () => call("POST", "/api/whatsapp/open"),
   upload: async (file) => {
     const fd = new FormData();
     fd.append("file", file);

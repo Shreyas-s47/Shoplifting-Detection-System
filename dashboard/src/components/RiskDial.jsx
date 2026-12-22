@@ -1,5 +1,5 @@
-/** Live risk gauge: 270° arc of the latest P(theft), the alert threshold as a tick, level-coloured. */
-const R = 78, CX = 100, CY = 100, START = 135, SWEEP = 270;
+/** Instrument-style risk gauge; the needle and arc follow the actual score. */
+const R = 78, CX = 100, CY = 100, START = 180, SWEEP = 180;
 
 const polar = (deg, r = R) => {
   const a = (deg * Math.PI) / 180;
@@ -29,13 +29,23 @@ export default function RiskDial({ value, threshold, running }) {
               <stop offset="100%" className="dial-stop-b" />
             </linearGradient>
           </defs>
+          <path d="M12 100 A88 88 0 0 1 188 100 L188 112 L12 112 Z" className="dial-face" />
           <path d={arc(START, START + SWEEP)} className="dial-track" pathLength="100" />
           <path d={arc(START, START + SWEEP)} className="dial-value" pathLength="100"
                 style={{ strokeDasharray: 100, strokeDashoffset: 100 - v * 100 }} />
+          {Array.from({ length: 31 }, (_, i) => {
+            const angle = START + i * SWEEP / 30;
+            const [x1, y1] = polar(angle, R - 11);
+            const [x2, y2] = polar(angle, R - (i % 5 === 0 ? 20 : 16));
+            return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className="dial-graduation" />;
+          })}
           <line x1={tx1} y1={ty1} x2={tx2} y2={ty2} className="dial-tick" />
-          <text x={CX} y={CY + 2} className="dial-number" textAnchor="middle">{value == null ? "--" : v.toFixed(2)}</text>
-          <text x={CX} y={CY + 24} className="dial-caption" textAnchor="middle">P(theft)</text>
-          <text x={CX} y={166} className="dial-tick-label" textAnchor="middle">threshold {threshold.toFixed(2)}</text>
+          <circle cx="100" cy="66" r="14" className="dial-emblem" />
+          <path d="M100 56 L108 60 L106 69 L100 75 L94 69 L92 60 Z" className="dial-shield" />
+          <line x1="100" y1="100" x2="45" y2="100" className="dial-needle" style={{ transform: `rotate(${v * 180}deg)` }} />
+          <circle cx="100" cy="100" r="5" className="dial-hub" />
+          <text x={CX} y="143" className="dial-number" textAnchor="middle">{value == null ? "--" : v.toFixed(2)}</text>
+          <text x={CX} y="162" className="dial-caption" textAnchor="middle">threshold {threshold.toFixed(2)}</text>
         </svg>
         <div className="dial-level"><span className="dial-dot" aria-hidden />{label}</div>
       </div>
